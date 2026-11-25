@@ -53,8 +53,7 @@ export default function Home() {
   return (
     <div className="portal-home">
       <header className="portal-topbar">
-        <Link href="/" className="portal-brand" aria-label="Portal, inicio">
-          <span>Portal</span>
+        <Link href="/" className="portal-brand" aria-label="Andrés Merino, inicio">
           <Image src="/logo-andres-merino-blanco.svg" alt="Andrés Merino" width={148} height={76} preload />
         </Link>
       </header>
@@ -64,7 +63,6 @@ export default function Home() {
           <Suspense fallback={<div className="agenda-loading" role="status">Consultando la agenda…</div>}><Agenda /></Suspense>
         </section>
       </main>
-      <footer className="portal-footer"><Link href="/admin" prefetch={false}>Administración</Link></footer>
     </div>
   )
 }

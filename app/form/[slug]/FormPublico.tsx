@@ -26,7 +26,6 @@ export default function FormPublico({ slug, inicial }: { slug: string; inicial: 
     setValores(s => ({ ...s, [k]: v }))
   }
   const marca = <div className="registration-brand">
-    <p className="public-portal-title">Portal</p>
     <Image src="/logo-andres-merino-blanco.svg" alt="Andrés Merino" width={108} height={56} preload />
   </div>
 

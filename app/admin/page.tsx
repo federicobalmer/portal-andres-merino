@@ -295,9 +295,7 @@ export default function AdminPage() {
       <div className="admin-login">
         <div className="card" style={{ maxWidth: 360, width: '100%' }}>
           <div className="header">
-            <p className="eyebrow">Portal</p>
             <Image src="/logo-andres-merino-blanco.svg" alt="Andrés Merino" width={112} height={58} style={{ margin: '0.75rem 0' }} />
-            <h1 style={{ fontSize: '1.5rem' }}>Administración</h1>
           </div>
           <form onSubmit={login} style={{ gap: '1rem' }}>
             <div className="field">
@@ -384,7 +382,6 @@ export default function AdminPage() {
         {/* Header */}
         <header className="admin-topbar">
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
-            <div><p className="eyebrow">Administración</p><h1>Portal</h1></div>
             <Image src="/logo-andres-merino-blanco.svg" alt="Andrés Merino" width={84} height={43} className="admin-brand-logo" />
           </div>
           <button className="btn btn-secondary" onClick={async () => { try { await cerrarSesionAdmin(); setAutenticado(false); router.push('/') } catch { setErrorSorteo('No se pudo cerrar la sesión. Intentá nuevamente.') } }}>Cerrar sesión</button>
@@ -392,7 +389,7 @@ export default function AdminPage() {
         {errorSorteo && <p className="alert alert-error" role="alert">{errorSorteo}</p>}
 
         <section aria-labelledby="admin-eventos-title">
-        <h2 id="admin-eventos-title" className="admin-section-title">Eventos</h2>
+        <h1 id="admin-eventos-title" className="admin-section-title">Eventos</h1>
         <nav className="tabs" aria-label="Secciones de Eventos">
           <button className={`tab${vista === 'eventos' ? ' active' : ''}`} aria-pressed={vista === 'eventos'} onClick={() => setVista('eventos')}>Inscripciones</button>
           <button className={`tab${vista === 'mundial' ? ' active' : ''}`} aria-pressed={vista === 'mundial'} onClick={() => { if (vista !== 'mundial') { setVista('mundial'); if (mundialTab === 'stats') setCargandoStats(true); else setCargando(true) } }}>Mundial 2026 · Archivo</button>
