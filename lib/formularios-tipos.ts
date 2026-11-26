@@ -61,6 +61,13 @@ export function cierreAutomaticoEvento(fecha: string | null | undefined, horario
   return fin === null ? null : new Date(fin + 24 * 3600000)
 }
 
+export function esCapacitacionAnterior(form: Pick<Formulario, 'archivado' | 'fecha_evento' | 'hora_evento' | 'fecha_cierre'>, ahora = new Date()): boolean {
+  if (form.archivado) return true
+  const fin = cierreAutomaticoEvento(form.fecha_evento, form.hora_evento)
+    ?? (form.fecha_cierre ? new Date(form.fecha_cierre) : null)
+  return fin !== null && fin <= ahora
+}
+
 // La portada anuncia próximas fechas, aunque el formulario siga accesible por enlace.
 export function eventoVigenteEnCartelera(fecha: string | null | undefined, horario: string | null | undefined, ahora = new Date()): boolean {
   const inicio = momentoEvento(fecha, horario, 'inicio')

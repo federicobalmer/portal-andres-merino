@@ -77,16 +77,18 @@ test('Favicon, Apple y acceso directo usan exactamente el fondo institucional', 
   assert.equal(fs.existsSync(path.join(root, 'app/apple-icon.jpg')), false)
 })
 
-test('Encabezados muestran Portal antes del logo, sin AMP', () => {
+test('La marca pública muestra sólo el logo y la agenda conserva el enlace de administración', () => {
   const mocks = { 'next/link': { default: () => null }, 'next/image': { default: () => null }, '@/app/actions/formularios': {}, '@/components/Toast': { Toast: () => null } }
   const { default: Home } = cargar('app/page.tsx', mocks)
   const { default: FormPublico } = cargar('app/form/[slug]/FormPublico.tsx', { ...mocks, react: { useState: inicial => [inicial, () => {}], useCallback: fn => fn } })
   for (const [pantalla, clase] of [[Home(), 'portal-brand'], [FormPublico({ slug: 'qa', inicial: { formulario: { id: 'qa', titulo: 'Evento', campos: ['nombre'] } } }), 'registration-brand']]) {
     const marca = nodosInscriptos(pantalla).find(n => n.props?.className === clase)
     const hijos = [].concat(marca.props.children)
-    assert.equal(hijos[0].props.children, 'Portal')
-    assert.equal(hijos[1].props.src, '/logo-andres-merino-blanco.svg')
+    assert.equal(hijos.length, 1)
+    assert.equal(hijos[0].props.src, '/logo-andres-merino-blanco.svg')
   }
+  const pie = nodosInscriptos(Home()).find(n => n.type === 'footer')
+  assert.ok(nodosInscriptos(pie).some(n => n.props.href === '/admin' && textoInscriptos(n) === 'Administración'))
   assert.equal(cargar('app/manifest.ts').default().short_name, 'Portal')
   for (const archivo of ['app/page.tsx', 'app/admin/page.tsx', 'app/form/[slug]/FormPublico.tsx', 'app/form/[slug]/page.tsx', 'app/layout.tsx', 'app/manifest.ts']) assert.doesNotMatch(fs.readFileSync(path.join(root, archivo), 'utf8'), /Portal AMP/)
 })
@@ -437,7 +439,7 @@ function tablaInscriptosQA(filas, config = {}, acciones = {}) {
     } },
     '@/app/actions/formularios': acciones, '@/app/actions/email': { estadoCorreosFormulario: async () => ({ pendientes: 0, configurado: false }) },
   })
-  return { render: () => { cursor = 0; return GestorFormularios() }, estados }
+  return { render: (props = { listado: 'inscripciones', onAbrirCharla() {} }) => { cursor = 0; return GestorFormularios(props) }, estados }
 }
 const inscritoQA = { id: 'inscrito-qa', creado_at: '2026-11-03T02:30:00Z', presente: false, en_espera: false, datos: { nombre: 'Ana', apellido: 'Pérez', telefono: '2615551234', email: 'ana@example.test', empresa_estudio: 'Estudio QA' } }
 
@@ -518,50 +520,74 @@ test('Alta manual conserva los datos ante errores; no aparece en eventos cerrado
   assert.equal(qa.estados[13].length, 0)
 })
 
-function panelAdminQA() {
-  const estados = { 4: true, 1: [{ id: 'acta-qa', creado_at: '2026-06-30T18:00:00Z', criterio: 'Historial QA', resultados: {} }] }
+async function panelAdminQA() {
+  const estados = []
   let cursor = 0
-  function EventosQA() { return null }
   const { default: Admin } = cargar('app/admin/page.tsx', {
     react: { useEffect() {}, useState(inicial) {
       const i = cursor++
       if (!Object.hasOwn(estados, i)) estados[i] = inicial
       return [estados[i], valor => { estados[i] = typeof valor === 'function' ? valor(estados[i]) : valor }]
     } },
-    '@/app/actions/sorteos': {}, '@/app/actions/config': {}, '@/app/actions/dashboard': {},
+    '@/app/actions/sorteos': { verificarAdmin: async () => ({ ok: true }) },
     'next/navigation': { useRouter: () => ({ push() {} }) }, 'next/image': { default: () => null },
-    'next/dynamic': { default: () => EventosQA },
+    'next/dynamic': { default: () => function Seccion() { return null } },
   })
-  return { render: () => { cursor = 0; return Admin() }, EventosQA }
+  const render = () => { cursor = 0; return Admin() }
+  await nodosInscriptos(render()).find(n => n.type === 'form').props.onSubmit({ preventDefault() {} })
+  return render
 }
 
-test('Admin agrupa Inscripciones y Mundial dentro de Eventos, sin apartado 70 años', () => {
-  const qa = panelAdminQA()
-  const pantalla = qa.render()
-  const seccion = nodosInscriptos(pantalla).find(n => n.type === 'section' && n.props['aria-labelledby'] === 'admin-eventos-title')
-  const nav = nodosInscriptos(seccion).find(n => n.type === 'nav' && n.props['aria-label'] === 'Secciones de Eventos')
-  const botones = nodosInscriptos(nav).filter(n => n.type === 'button')
-  assert.deepEqual(botones.map(textoInscriptos), ['Inscripciones', 'Mundial 2026 · Archivo'])
-  assert.equal(botones[0].props['aria-pressed'], true)
-  assert.equal(botones[1].props['aria-pressed'], false)
-  assert.ok(nodosInscriptos(seccion).some(n => n.type === qa.EventosQA))
-  assert.doesNotMatch(textoInscriptos(pantalla), /70 años|Promoción interna/)
-  assert.doesNotMatch(fs.readFileSync(path.join(root, 'app/admin/page.tsx'), 'utf8'), /Campana70Panel|campana70/)
+test('Eventos da acceso directo a capacitaciones, sorteos y actas; la Charla UM vuelve a Anteriores', async () => {
+  const render = await panelAdminQA()
+  const nodos = () => nodosInscriptos(render())
+  const boton = texto => nodos().find(n => n.type === 'button' && textoInscriptos(n) === texto)
+  const nav = nodos().find(n => n.type === 'nav' && n.props['aria-label'] === 'Secciones de Eventos')
+  const grupos = nodosInscriptos(nav).filter(n => n.props.role === 'group')
+  assert.deepEqual(grupos.map(n => n.props['aria-label']), ['Capacitaciones', 'Sorteos'])
+  const nombres = grupo => nodosInscriptos(grupo).filter(n => n.type === 'button').map(textoInscriptos)
+  assert.deepEqual(nombres(grupos[0]), ['Inscripciones', 'Anteriores'])
+  assert.deepEqual(nombres(grupos[1]), ['Ventas', 'Interno', 'Redes', 'Actas'])
+  assert.equal(boton('Inscripciones').props['aria-pressed'], true)
+  assert.ok(nodos().some(n => n.props.listado === 'inscripciones'))
+  boton('Anteriores').props.onClick()
+  nodos().find(n => n.props.listado === 'anteriores').props.onAbrirCharla()
+  assert.ok(nodos().some(n => n.props.modulo === 'charla'))
+  assert.equal(boton('Anteriores').props['aria-pressed'], true)
+  boton('← Volver a capacitaciones anteriores').props.onClick()
+  assert.ok(nodos().some(n => n.props.listado === 'anteriores'))
+  for (const [nombre, modulo] of [['Ventas', 'ventas'], ['Interno', 'interno'], ['Redes', 'redes']]) {
+    boton(nombre).props.onClick()
+    assert.ok(nodos().some(n => n.props.modulo === modulo))
+  }
+  boton('Actas').props.onClick()
+  assert.ok(nodos().some(n => n.type.name === 'ActasSorteos'))
+  assert.doesNotMatch(textoInscriptos(render()), /Mundial 2026|70 años|Promoción interna/)
 })
 
-test('Mundial conserva actas, sorteos y estadísticas como subsección de Eventos', () => {
-  const qa = panelAdminQA()
-  const buscar = texto => nodosInscriptos(qa.render()).find(n => n.type === 'button' && textoInscriptos(n) === texto)
-  buscar('Mundial 2026 · Archivo').props.onClick()
-  assert.equal(buscar('Mundial 2026 · Archivo').props['aria-pressed'], true)
-  assert.match(textoInscriptos(qa.render()), /Actas de resultados guardados.*Historial QA/s)
-  assert.ok(buscar('🎲 Sorteos'))
-  buscar('📊 Estadísticas').props.onClick()
-  assert.match(textoInscriptos(qa.render()), /Estadísticas/)
-  buscar('Inscripciones').props.onClick()
-  assert.ok(nodosInscriptos(qa.render()).some(n => n.type === qa.EventosQA))
-  buscar('Mundial 2026 · Archivo').props.onClick()
-  assert.match(textoInscriptos(qa.render()), /Historial QA/)
+test('Anteriores reúne los eventos finalizados, los archivados y la trivia; una inscripción cerrada con fecha futura sigue en la agenda de trabajo', () => {
+  const donde = (f, fecha) => fechas.esCapacitacionAnterior(f, new Date(fecha))
+  const evento = { fecha_evento: '2026-12-03', hora_evento: '18:00' }
+  assert.equal(donde(evento, '2026-12-04T20:59:59Z'), false)
+  assert.equal(donde(evento, '2026-12-04T21:00:00Z'), true)
+  const qa = tablaInscriptosQA([])
+  qa.estados[0] = 'lista'
+  qa.estados[1] = [
+    { id: '1', titulo: 'Taller futuro', estado: 'cerrado', fecha_evento: '2099-01-01' },
+    { id: '2', titulo: 'Taller finalizado', estado: 'abierto', fecha_evento: '2000-01-01' },
+    { id: '3', titulo: 'Taller archivado', archivado: true },
+    { id: '4', titulo: 'Taller sin fecha', estado: 'cerrado' },
+  ]
+  qa.estados[9] = false
+  assert.match(textoInscriptos(qa.render()), /Taller futuro/)
+  assert.match(textoInscriptos(qa.render()), /Taller sin fecha/)
+  assert.doesNotMatch(textoInscriptos(qa.render()), /Taller finalizado|Taller archivado|Charla UM/)
+  let abierta = false
+  const archivo = qa.render({ listado: 'anteriores', onAbrirCharla() { abierta = true } })
+  const titulos = nodosInscriptos(archivo).filter(n => n.type === 'h3').map(textoInscriptos)
+  assert.deepEqual(titulos, ['Taller finalizado', 'Taller archivado', 'Charla UM'])
+  nodosInscriptos(archivo).find(n => n.type === 'button' && textoInscriptos(n) === 'Ver trivia').props.onClick()
+  assert.equal(abierta, true)
 })
 
 test('Gráfico diario compacto queda plegado sin ocultar la tabla de inscriptos', () => {

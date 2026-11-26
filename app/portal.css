@@ -235,10 +235,21 @@ input:focus, select:focus { box-shadow: 0 0 0 3px #1F385512; }
 .admin-shell .checkin-toggle.is-waiting { color: var(--amp-admin-warning); border-color: var(--amp-admin-warning-border); }
 .admin-shell .badge { background: #ffffff12; color: #fff; }
 .admin-shell :focus-visible { outline-color: #fff; }
-.admin-topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 0 0 14px; margin-bottom: 16px; border-bottom: 1px solid var(--amp-admin-border); }
-.admin-topbar h1 { color: #fff; font-size: 1.2rem; font-weight: 600; }
+.admin-contenido { max-width: 1100px; margin: 0 auto; }
+.admin-topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 24px; }
 .admin-topbar .admin-brand-logo { height: auto; object-fit: contain; flex-shrink: 0; }
-.admin-section-title { margin: 0 0 8px; font-size: 1rem; font-weight: 600; }
+.admin-section-title { margin: 0 0 14px; font-size: 1.6rem; font-weight: 600; }
+.admin-eventos-nav { display: flex; flex-wrap: wrap; gap: 14px 36px; margin-bottom: 24px; }
+.admin-eventos-nav h2 { font-size: .84rem; font-weight: 600; color: var(--amp-admin-muted); margin: 0 0 6px; }
+.admin-opciones, .admin-archivo-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.admin-archivo-heading { justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.admin-archivo-heading h2, .admin-actas h2, .event-manager-heading h2 { font-size: 1.1rem; font-weight: 600; }
+.admin-actas details { margin-top: 12px; }
+.admin-actas summary { cursor: pointer; padding: 6px 0; }
+.admin-actas pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.admin-volver { margin-bottom: 12px; }
+.event-manager-tools { margin-bottom: 12px; }
+.event-manager-tools select { width: auto; max-width: 100%; }
 .admin-shell .tabs { gap: 6px; margin-bottom: 16px; }
 .admin-shell .tab { background: transparent; color: #fff; border: 1px solid var(--amp-admin-border); font-weight: 500; padding: 8px 12px; min-height: 36px; font-size: .82rem; }
 .admin-shell .tab.active { background: #fff; border-color: #fff; color: var(--amp-blue); }
@@ -249,7 +260,6 @@ input:focus, select:focus { box-shadow: 0 0 0 3px #1F385512; }
 .admin-shell .dash-num { font-weight: 500; font-size: 1.55rem; }
 .admin-shell .dash-lbl { font-weight: 500; }
 .event-manager-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
-.event-manager-heading h3 { color: var(--amp-blue); font-size: 1rem; font-weight: 600; }
 .event-manager-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; margin-top: 14px; }
 .event-manager-card { padding: 16px; border: 1px solid var(--amp-border); border-radius: 8px; display: flex; flex-direction: column; gap: 12px; justify-content: space-between; }
 .event-manager-card h3 { font-size: 1rem; font-weight: 600; color: var(--amp-blue); margin: 6px 0; }

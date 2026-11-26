@@ -8,7 +8,7 @@ import { randomInt, timingSafeEqual } from 'node:crypto'
 async function exigirArchivoEditable() {
   await exigirAdmin()
   const { data } = await supabase.from('app_config').select('valor').eq('id', 'archivo_mundial_abierto').maybeSingle()
-  if (data?.valor !== true) throw new Error('El Mundial está archivado. Reabrí la acción antes de modificarla.')
+  if (data?.valor !== true) throw new Error('El sorteo está archivado. Habilitá la edición del archivo para modificarlo.')
 }
 async function guardarActa(criterio: string, resultados: unknown) {
   const { error } = await supabase.from('amp_actas').insert({ campana: 'Mundial 2026', criterio, resultados })

@@ -6,7 +6,7 @@ import {
   agregarInscriptoFormulario,
 } from '@/app/actions/formularios'
 import { enviarNovedadInscriptos, estadoCorreosFormulario, reintentarCorreosFormulario } from '@/app/actions/email'
-import { CAMPOS_FORM, slugify, formatearFechaEvento, fechaCierreLocal, fechaCierreUTC, eventoVigenteEnCartelera, type Formulario, type CampoCustom } from '@/lib/formularios-tipos'
+import { CAMPOS_FORM, slugify, formatearFechaEvento, fechaCierreLocal, fechaCierreUTC, eventoVigenteEnCartelera, esCapacitacionAnterior, type Formulario, type CampoCustom } from '@/lib/formularios-tipos'
 import { estadoInscripcion } from '@/lib/formulario-validacion'
 import { celdaCSV } from '@/lib/exportaciones'
 import { documentoInscriptos } from '@/lib/impresion-inscriptos'
@@ -21,7 +21,7 @@ const FECHA_INSCRIPCION = new Intl.DateTimeFormat('es-AR', {
   hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
 })
 
-export function GestorFormularios() {
+export function GestorFormularios({ listado, onAbrirCharla }: { listado: 'inscripciones' | 'anteriores'; onAbrirCharla: () => void }) {
   const [vista, setVista] = useState<Vista>('lista')
   const [forms, setForms] = useState<Formulario[]>([])
   const [editando, setEditando] = useState<Partial<Formulario>>(FORM_VACIO)
@@ -30,7 +30,7 @@ export function GestorFormularios() {
   const [guardando, setGuardando] = useState(false)
   const [errorOperacion, setErrorOperacion] = useState('')
   const [ocupado, setOcupado] = useState(false)
-  const [filtroEstado, setFiltroEstado] = useState('abierto')
+  const [filtroEstado, setFiltroEstado] = useState('todos')
   const [cargandoLista, setCargandoLista] = useState(true)
   const [pagina, setPagina] = useState(0)
   const [correos, setCorreos] = useState<{ pendientes: number; enviados?: number; configurado: boolean } | null>(null)
@@ -728,20 +728,31 @@ export function GestorFormularios() {
     )
   }
 
-  // Eventos vigentes y archivo, sin borrar inscripciones.
-  const visibles = forms.map(f => ({ f, estado: estadoInscripcion(f, f.confirmados ?? 0) }))
-    .filter(({ estado }) => filtroEstado === 'abierto' ? !['archivado', 'cerrado'].includes(estado.tipo) : estado.tipo === filtroEstado)
+  const anteriores = listado === 'anteriores'
+  const ahora = new Date()
+  const visibles = forms.filter(f => esCapacitacionAnterior(f, ahora) === anteriores)
+    .map(f => ({ f, estado: estadoInscripcion(f, f.confirmados ?? 0, ahora) }))
+    .filter(({ estado }) => filtroEstado === 'todos' || (filtroEstado === 'vigente' ? estado.tipo !== 'cerrado' && estado.tipo !== 'archivado' : estado.tipo === filtroEstado))
+  const mostrarCharla = anteriores && filtroEstado !== 'cerrado'
   return (
     <div className="card">
-      <div className="event-manager-heading"><h3>Inscripciones</h3><button className="btn btn-primary" onClick={nuevo}>Nuevo evento</button></div>
-      {errorOperacion && <p className="alert alert-error" role="alert">{errorOperacion}</p>}
-      <div className="tabs" aria-label="Estado de eventos">
-        {['abierto', 'cerrado', 'archivado'].map(estado => <button key={estado} aria-pressed={filtroEstado === estado} className={`tab${filtroEstado === estado ? ' active' : ''}`} onClick={() => setFiltroEstado(estado)}>{estado === 'abierto' ? 'Vigentes' : estado === 'cerrado' ? 'Cerrados' : 'Archivados'}</button>)}
-        <button className="btn btn-secondary" disabled={ocupado} onClick={cargar}>Actualizar</button>
-        <button className="btn btn-secondary" onClick={() => descargarQR('')}>QR del portal</button>
+      <div className="event-manager-heading">
+        <h2>{anteriores ? 'Capacitaciones anteriores' : 'Inscripciones'}</h2>
+        {!anteriores && <button className="btn btn-primary" onClick={nuevo}>Nuevo evento</button>}
       </div>
-      {cargandoLista ? <p className="panel-loading" role="status">Cargando eventos…</p> : !visibles.length ? <p className="hint">No hay eventos en esta sección.</p> : (
-        <div className="event-manager-grid">
+      {errorOperacion && <p className="alert alert-error" role="alert">{errorOperacion}</p>}
+      <div className="admin-opciones event-manager-tools">
+        <select aria-label="Filtrar por estado" value={filtroEstado} onChange={e => setFiltroEstado(e.target.value)}>
+          <option value="todos">Todos los estados</option>
+          {anteriores ? <option value="archivado">Archivadas</option> : <option value="vigente">Vigentes</option>}
+          <option value="cerrado">Inscripciones cerradas</option>
+        </select>
+        <button className="btn btn-secondary" disabled={ocupado} onClick={cargar}>Actualizar</button>
+        {!anteriores && <button className="btn btn-secondary" onClick={() => descargarQR('')}>QR del portal</button>}
+      </div>
+      {cargandoLista && <p className="panel-loading" role="status">Cargando eventos…</p>}
+      {!cargandoLista && !visibles.length && !mostrarCharla && <p className="hint">No hay eventos en esta sección.</p>}
+      <div className="event-manager-grid">
           {visibles.map(({ f, estado }) => <article className="event-manager-card" key={f.id}>
             <div><span className={`estado-evento estado-${estado.tipo}`}>{estado.etiqueta}</span>{(f.codigo_acceso || f.mostrar_en_cartelera === false) && <small className="hint"> · {f.codigo_acceso ? 'Con código' : 'Sólo por enlace'}</small>}
               <h3>{f.titulo}</h3><p>{formatearFechaEvento(f.fecha_evento) || 'Sin fecha definida'}{f.hora_evento ? ` · ${f.hora_evento}` : ''}</p>
@@ -762,8 +773,11 @@ export function GestorFormularios() {
               </div></details>
             </div>
           </article>)}
-        </div>
-      )}
+          {mostrarCharla && <article className="event-manager-card">
+            <div><span className="estado-evento estado-archivado">Trivia archivada</span><h3>Charla UM</h3></div>
+            <div className="event-manager-actions"><button className="btn btn-primary" onClick={onAbrirCharla}>Ver trivia</button></div>
+          </article>}
+      </div>
     </div>
   )
 }
