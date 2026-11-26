@@ -63,6 +63,7 @@ export default function Home() {
           <Suspense fallback={<div className="agenda-loading" role="status">Consultando la agenda…</div>}><Agenda /></Suspense>
         </section>
       </main>
+      <footer className="portal-footer"><Link href="/admin" prefetch={false}>Administración</Link></footer>
     </div>
   )
 }
