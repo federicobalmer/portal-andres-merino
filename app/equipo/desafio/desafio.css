@@ -6,18 +6,27 @@
 .reto-salir { background: transparent; border: 1px solid #ffffff55; padding: 8px 14px; border-radius: 8px; cursor: pointer; }
 .reto-volver { display: inline-block; margin-bottom: 16px; }
 .reto-antetitulo { color: #d6e4ee; font-weight: 600; font-size: .92rem; }
-.reto-titulo, .reto-caso h1 { color: #fff; font-size: clamp(1.9rem, 5vw, 3rem); line-height: 1.1; margin: 8px 0 12px; }
-.reto-caso > p { max-width: 76ch; line-height: 1.55; }
-.reto-sede, .reto-subtitulo { color: #d6e4ee; margin: 0 0 16px; }
-.reto-consigna { font-weight: 650; margin-top: 10px; }
-.reto-galeria { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; margin: 20px 0; }
-.reto-galeria a { display: block; cursor: zoom-in; }
-.reto-galeria img { display: block; width: 100%; height: auto; border-radius: 8px; }
-.reto-galeria figcaption { color: #d6e4ee; font-size: .83rem; padding-top: 6px; }
+.reto-titulo { color: #fff; font-size: clamp(1.9rem, 5vw, 3rem); line-height: 1.1; margin: 8px 0 12px; }
+.reto-subtitulo { color: #d6e4ee; margin: 0 0 16px; }
+.reto-vendedores .reto-marca img { width: 84px; }
+.reto-vendedores .reto-salir { min-height: 44px; font-size: .82rem; padding: 0 4px; border: 0; text-decoration: underline; text-underline-offset: 4px; }
+.reto-contexto { display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 10px; color: #d6e4ee; font-size: .78rem; line-height: 1.5; }
+.reto-contexto span + span { padding-left: 10px; border-left: 1px solid #ffffff52; }
+.reto-caso :is(h1,h2) { color: #fff; font-weight: 650; font-size: clamp(1.42rem, 2.9vw, 1.95rem); line-height: 1.17; margin: 8px 0 10px; }
+.reto-caso > p { max-width: 65ch; font-size: .94rem; line-height: 1.48; }
+.reto-situacion { color: #dfe8ef; }
+.reto-consigna { color: #fff; font-weight: 600; margin-top: 8px; }
+.reto-galeria { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); max-width: 400px; gap: 8px; margin: 14px 0 6px; }
+.reto-galeria a { display: block; border-radius: 8px; cursor: zoom-in; color: #d6e4ee; text-decoration-color: #a7bac9; text-underline-offset: 3px; }
+.reto-galeria img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; }
+.reto-galeria figcaption { color: #d6e4ee; font-size: .77rem; line-height: 1.3; padding-top: 5px; }
 .reto-criterios { margin: 18px 0; padding: 14px 16px; border: 1px solid #ffffff42; border-radius: 10px; }
 .reto-criterios summary { cursor: pointer; font-weight: 600; }
 .reto-criterios ul { padding-left: 22px; margin-top: 14px; line-height: 1.65; }
 .reto-criterios .reto-caso { margin-top: 20px; }
+.reto-rubrica { padding: 0; border: 0; margin: 4px 0 12px; }
+.reto-rubrica summary { min-height: 44px; align-content: center; padding: 10px 0; font-size: .85rem; line-height: 1.5; font-weight: 500; }
+.reto-rubrica ul { margin: 0 0 12px; font-size: .9rem; }
 .reto-panel { background: #fff; color: #202738; border-radius: 14px; padding: clamp(18px, 4vw, 32px); margin: 0 0 16px; }
 .reto-panel :is(h1,h2,h3,legend,label,dt) { color: #1f3855; }
 .reto-panel h1 { font-size: 1.6rem; }
@@ -37,6 +46,18 @@
 .reto-panel .reto-ayuda { margin: 0; color: #515e6b; font-size: .91rem; }
 .reto-panel h2 + .reto-ayuda { margin: 6px 0 14px; }
 .reto-panel .reto-error { margin: 0; color: #9f2525; }
+.reto-participacion { display: grid; align-items: start; gap: 0; }
+.reto-propuesta { gap: 18px; }
+.reto-paso, .reto-acciones { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.reto-paso h2, .reto-recibida h2 { font-size: 1.18rem; line-height: 1.25; scroll-margin-top: 18px; }
+.reto-paso span { flex-shrink: 0; color: #515e6b; font-size: .8rem; font-variant-numeric: tabular-nums; }
+.reto-propuesta fieldset[hidden] { display: none; }
+.reto-propuesta label { font-weight: 550; }
+.reto-propuesta :is(input:not([type=hidden]),textarea) { min-height: 44px; font-size: 1rem; line-height: 1.45; border: 1px solid #aebdc9; border-radius: 8px; padding: 10px 12px; }
+.reto-propuesta textarea { min-height: 84px; }
+.reto-propuesta .reto-identidad { grid-template-columns: 1fr; gap: 12px; }
+.reto-acciones .btn { min-height: 44px; margin-left: auto; padding: 10px 18px; }
+.reto-atras { color: #314c65; background: transparent; border: 0; font: inherit; font-size: .92rem; min-height: 44px; padding: 6px 8px; cursor: pointer; }
 .reto-invitaciones > div { border: 1px solid #d8dfe5; border-radius: 8px; padding: 14px; }
 .reto-invitaciones p { margin: 4px 0 12px; font-size: .92rem; }
 .reto-invitaciones [role="status"] { display: block; margin-top: 4px; font-size: .85rem; }
@@ -53,12 +74,18 @@
 .reto-puntaje > div { white-space: nowrap; }
 .reto-puntaje input { width: 4.5rem; }
 .reto-nota { color: #d6e4ee; font-size: .9rem; }
+@media (min-width: 850px) {
+  .reto-participacion { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 38px; }
+  .reto-vendedores .reto-marca { margin-bottom: 36px; }
+}
 @media (max-width: 560px) {
   .reto { padding: 18px 12px 40px; }
   .reto-marca { margin-bottom: 24px; }
+  .reto-vendedores { margin-inline: 4px; }
+  .reto-vendedores .reto-marca { margin-bottom: 16px; }
   .reto-identidad, .reto-invitaciones { grid-template-columns: 1fr; }
-  .reto-galeria { gap: 8px; }
-  .reto-galeria figcaption { font-size: .76rem; }
   .reto-panel .btn { min-height: 44px; }
   .reto-panel input, .reto-panel textarea { font-size: 1rem; }
+  .reto-acciones .btn { flex: 1; }
+  .reto-atras { min-width: 68px; }
 }

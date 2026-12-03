@@ -10,7 +10,7 @@ export type FichaDesafio = {
   situacion: string
   consigna: string
   preguntas: string[]
-  fotos: { archivo: string; texto: string }[]
+  fotos: { archivo: string; texto: string; miniatura?: string; etiqueta?: string }[]
 }
 
 export const CRITERIOS = [

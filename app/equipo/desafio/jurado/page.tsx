@@ -42,7 +42,7 @@ export default async function Jurado({ searchParams }: { searchParams: Promise<{
     <Marca rol="jurado" />
     <p className="reto-antetitulo">{ficha.titulo} · Jurado</p>
     <h1 className="reto-titulo">Evaluación de propuestas</h1>
-    <details className="reto-criterios"><summary>Consultar el caso y las fotografías</summary><Caso ficha={ficha} /></details>
+    <details className="reto-criterios"><summary>Consultar el caso y las fotografías</summary><Caso ficha={ficha} secundario /></details>
     <section className="reto-panel">
       <h2>Propuestas recibidas</h2>
       {propuestas.length ? <ul className="reto-lista">{propuestas.map(p => <li key={p.id}>

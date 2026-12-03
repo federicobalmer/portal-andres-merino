@@ -862,3 +862,66 @@ test('Desafío interno distingue las invitaciones y limita las cookies a su ruta
   config.clave_jurado = '8ed12964-6aa4-4371-b1c5-7fbd36671fb3'
   assert.equal(await privado.tieneAccesoDesafio('jurado'), false)
 })
+
+test('Los cuatro pasos del vendedor validan los campos visibles y conservan las ocho respuestas en el formulario', () => {
+  const estados = []
+  let cursor = 0
+  const { Propuesta } = cargar('app/equipo/desafio/Propuesta.tsx', {
+    react: { useRef: () => ({ current: null }), useEffect() {}, useTransition: () => [false, () => assert.fail('Envío anticipado')],
+      useState(inicial) {
+        const i = cursor++
+        if (!Object.hasOwn(estados, i)) estados[i] = inicial
+        return [estados[i], valor => { estados[i] = valor }]
+      } },
+    '@/app/actions/desafio': {},
+  })
+  const preguntas = Array.from({ length: 8 }, (_, i) => 'Pregunta ' + (i + 1))
+  const render = () => { cursor = 0; return Propuesta({ preguntas, envio: 'prueba' }) }
+  const avanzar = () => render().props.onSubmit({ preventDefault() {}, currentTarget: { querySelectorAll: () => [] } })
+  const requeridos = () => nodosInscriptos(render()).filter(n => n.props.required).map(n => n.props.name)
+  assert.deepEqual(requeridos(), ['nombre', 'sucursal'])
+  avanzar()
+  assert.deepEqual(requeridos(), ['respuesta-0', 'respuesta-1', 'respuesta-2'])
+  nodosInscriptos(render()).find(n => n.type === 'button' && textoInscriptos(n) === 'Atrás').props.onClick()
+  assert.deepEqual(requeridos(), ['nombre', 'sucursal'])
+  avanzar()
+  avanzar()
+  assert.deepEqual(requeridos(), ['respuesta-3', 'respuesta-4'])
+  avanzar()
+  assert.deepEqual(requeridos(), ['respuesta-5', 'respuesta-6', 'respuesta-7'])
+  const campos = nodosInscriptos(render())
+  assert.equal(campos.filter(n => n.type === 'textarea').length, 8)
+  assert.ok(campos.filter(n => ['input', 'textarea', 'fieldset'].includes(n.type)).every(n => !n.props.disabled))
+  assert.ok(campos.some(n => n.type === 'button' && textoInscriptos(n) === 'Enviar propuesta'))
+})
+
+test('Las miniaturas del desafío respetan el acceso privado y las fotos anteriores siguen disponibles', async () => {
+  let acceso = false
+  const foto = { archivo: 'foto.webp', miniatura: 'mini-foto.webp' }
+  const archivos = new Map([['foto.webp', 'completa'], ['mini-foto.webp', 'pequeña']])
+  const descargas = []
+  const { GET } = cargar('app/equipo/desafio/fotos/[numero]/route.ts', {
+    '@/lib/desafio-interno': {
+      BUCKET_DESAFIO: 'prueba', tieneAccesoDesafio: async () => acceso,
+      configuracionDesafio: async () => ({ ficha: { fotos: [foto] } }),
+    },
+    '@/lib/supabase': { supabase: { storage: { from: () => ({ download: async ruta => {
+      const archivo = ruta.split('/').pop()
+      descargas.push(archivo)
+      return archivos.has(archivo) ? { data: new Blob([archivos.get(archivo)]) } : { error: 'Ausente' }
+    } }) } } },
+  })
+  const leer = (vista = '') => GET(new Request('https://portal.test/equipo/desafio/fotos/1' + vista), { params: Promise.resolve({ numero: '1' }) })
+  assert.equal((await leer('?vista=miniatura')).status, 403)
+  assert.deepEqual(descargas, [])
+  acceso = true
+  const mini = await leer('?vista=miniatura')
+  assert.match(mini.headers.get('Cache-Control'), /private, no-store/)
+  assert.equal(await mini.text(), 'pequeña')
+  assert.equal(await (await leer()).text(), 'completa')
+  archivos.delete(foto.miniatura)
+  assert.equal(await (await leer('?vista=miniatura')).text(), 'completa')
+  delete foto.miniatura
+  assert.equal(await (await leer('?vista=miniatura')).text(), 'completa')
+  assert.deepEqual(descargas, ['mini-foto.webp', 'foto.webp', 'mini-foto.webp', 'foto.webp', 'foto.webp'])
+})

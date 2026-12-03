@@ -1,45 +1,88 @@
 'use client'
-import { useState, useTransition } from 'react'
+import { useEffect, useRef, useState, useTransition } from 'react'
 import { enviarPropuesta } from '@/app/actions/desafio'
 
+const PASOS = [
+  { titulo: 'Tus datos', desde: 0, hasta: 0 },
+  { titulo: 'Diagnóstico y productos', desde: 0, hasta: 3 },
+  { titulo: 'Preparación y aplicación', desde: 3, hasta: 5 },
+  { titulo: 'Costo, tránsito y alternativa', desde: 5, hasta: 8 },
+] as const
+
 export function Propuesta({ preguntas, envio }: { preguntas: string[]; envio: string }) {
+  const [paso, setPaso] = useState(0)
   const [numero, setNumero] = useState<number | null>(null)
   const [error, setError] = useState('')
   const [pendiente, iniciar] = useTransition()
+  const encabezado = useRef<HTMLHeadingElement>(null)
+  const cambioDePaso = useRef(false)
+  const ultimo = paso === PASOS.length - 1
 
-  function enviar(e: React.FormEvent<HTMLFormElement>) {
+  useEffect(() => {
+    if (!cambioDePaso.current) return
+    cambioDePaso.current = false
+    encabezado.current?.focus({ preventScroll: true })
+    encabezado.current?.scrollIntoView({ block: 'start' })
+  }, [paso, numero])
+
+  function irAPaso(destino: number) {
+    cambioDePaso.current = true
+    setError('')
+    setPaso(destino)
+  }
+
+  function continuar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    const datos = new FormData(e.currentTarget)
+    const form = e.currentTarget
+    const campos = form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input:required, textarea:required')
+    for (const campo of campos) {
+      if (!campo.value.trim()) {
+        campo.value = ''
+        campo.reportValidity()
+        return
+      }
+    }
+    if (!ultimo) { irAPaso(paso + 1); return }
+    const datos = new FormData(form)
     setError('')
     iniciar(async () => {
       try {
         const res = await enviarPropuesta(datos)
-        if (res.numero !== undefined) setNumero(res.numero)
-        else setError(res.error)
+        if (res.numero !== undefined) {
+          cambioDePaso.current = true
+          setNumero(res.numero)
+        } else setError(res.error)
       } catch { setError('No se pudo confirmar el envío. Tus respuestas siguen en el formulario.') }
     })
   }
 
-  if (numero !== null) return <section className="reto-panel" role="status">
-    <h2>Propuesta N.º {numero} recibida</h2><p>El jurado ya puede evaluarla. Gracias por participar.</p>
+  if (numero !== null) return <section className="reto-panel reto-recibida">
+    <h2 ref={encabezado} tabIndex={-1}>Propuesta N.º {numero} recibida</h2>
+    <p>El jurado ya puede evaluarla. Gracias por participar.</p>
   </section>
 
-  return <form className="reto-panel reto-formulario" onSubmit={enviar}>
+  return <form className="reto-panel reto-formulario reto-propuesta" onSubmit={continuar}>
     <input type="hidden" name="envio" value={envio} />
-    <fieldset><legend>Tus datos</legend>
-      <div className="reto-identidad">
-        <label>Nombre y apellido<input name="nombre" required maxLength={120} autoComplete="name" /></label>
-        <label>Sucursal<input name="sucursal" required maxLength={100} /></label>
-      </div>
-    </fieldset>
-    <fieldset><legend>Tu propuesta</legend>
-      <p className="reto-ayuda">El jurado recibe las respuestas sin tu nombre ni sucursal. Dejá esos datos sólo en los campos de arriba.</p>
-      {preguntas.map((pregunta, i) => <label key={pregunta}>
-        {i + 1}. {pregunta}
-        <textarea name={'respuesta-' + i} required maxLength={3000} rows={3} />
+    <div className="reto-paso">
+      <h2 ref={encabezado} tabIndex={-1} aria-describedby="avance-propuesta">{PASOS[paso].titulo}</h2>
+      <span id="avance-propuesta">Paso {paso + 1} de {PASOS.length}</span>
+    </div>
+    {PASOS.map(({ titulo, desde, hasta }, i) => <fieldset key={titulo} hidden={paso !== i} aria-label={titulo}>
+      {i === 0 ? <>
+        <p className="reto-ayuda">Dejá tu nombre y sucursal sólo acá. El jurado evalúa las respuestas por número.</p>
+        <div className="reto-identidad">
+          <label>Nombre y apellido<input name="nombre" required={paso === i} maxLength={120} autoComplete="name" /></label>
+          <label>Sucursal<input name="sucursal" required={paso === i} maxLength={100} /></label>
+        </div>
+      </> : preguntas.slice(desde, hasta).map((pregunta, j) => <label key={pregunta}>
+        {desde + j + 1}. {pregunta}
+        <textarea name={'respuesta-' + (desde + j)} required={paso === i} maxLength={3000} rows={3} />
       </label>)}
-    </fieldset>
+    </fieldset>)}
     {error && <p role="alert" className="reto-error">{error}</p>}
-    <button className="btn btn-primary" disabled={pendiente}>{pendiente ? 'Enviando…' : 'Enviar propuesta'}</button>
+    <div className="reto-acciones">
+      {paso > 0 && <button className="reto-atras" type="button" disabled={pendiente} onClick={() => irAPaso(paso - 1)}>Atrás</button>}
+      <button className="btn btn-primary" type="submit" disabled={pendiente}>{ultimo ? (pendiente ? 'Enviando…' : 'Enviar propuesta') : 'Continuar'}</button>
+    </div>
   </form>
 }
