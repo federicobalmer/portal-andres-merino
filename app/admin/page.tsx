@@ -113,7 +113,10 @@ export default function AdminPage() {
       <div className="admin-contenido">
         <header className="admin-topbar">
           <Image src="/logo-andres-merino-blanco.svg" alt="Andrés Merino" width={104} height={54} className="admin-brand-logo" />
-          <button className="btn btn-secondary" onClick={salir}>Cerrar sesión</button>
+          <div className="admin-opciones">
+            <Link className="btn btn-secondary" href="/admin/desafio" prefetch={false}>Desafío interno</Link>
+            <button className="btn btn-secondary" onClick={salir}>Cerrar sesión</button>
+          </div>
         </header>
         {errorSalida && <p className="alert alert-error" role="alert">{errorSalida}</p>}
 

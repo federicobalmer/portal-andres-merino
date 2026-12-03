@@ -1,0 +1,64 @@
+.reto { min-height: 100svh; background: var(--amp-blue, #1f3855); color: #fff; padding: 24px 20px 56px; }
+.reto-contenido { max-width: 840px; margin: 0 auto; }
+.reto-marca { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 32px; }
+.reto-marca img { width: 108px; height: auto; }
+.reto-marca a, .reto-salir, .reto-volver { color: white; font: inherit; font-size: .9rem; text-underline-offset: 3px; }
+.reto-salir { background: transparent; border: 1px solid #ffffff55; padding: 8px 14px; border-radius: 8px; cursor: pointer; }
+.reto-volver { display: inline-block; margin-bottom: 16px; }
+.reto-antetitulo { color: #d6e4ee; font-weight: 600; font-size: .92rem; }
+.reto-titulo, .reto-caso h1 { color: #fff; font-size: clamp(1.9rem, 5vw, 3rem); line-height: 1.1; margin: 8px 0 12px; }
+.reto-caso > p { max-width: 76ch; line-height: 1.55; }
+.reto-sede, .reto-subtitulo { color: #d6e4ee; margin: 0 0 16px; }
+.reto-consigna { font-weight: 650; margin-top: 10px; }
+.reto-galeria { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; margin: 20px 0; }
+.reto-galeria a { display: block; cursor: zoom-in; }
+.reto-galeria img { display: block; width: 100%; height: auto; border-radius: 8px; }
+.reto-galeria figcaption { color: #d6e4ee; font-size: .83rem; padding-top: 6px; }
+.reto-criterios { margin: 18px 0; padding: 14px 16px; border: 1px solid #ffffff42; border-radius: 10px; }
+.reto-criterios summary { cursor: pointer; font-weight: 600; }
+.reto-criterios ul { padding-left: 22px; margin-top: 14px; line-height: 1.65; }
+.reto-criterios .reto-caso { margin-top: 20px; }
+.reto-panel { background: #fff; color: #202738; border-radius: 14px; padding: clamp(18px, 4vw, 32px); margin: 0 0 16px; }
+.reto-panel :is(h1,h2,h3,legend,label,dt) { color: #1f3855; }
+.reto-panel h1 { font-size: 1.6rem; }
+.reto-panel h2, .reto-panel legend { font-size: 1.3rem; font-weight: 700; }
+.reto-panel h3 { font-size: 1.05rem; }
+.reto-panel p { margin-top: 8px; line-height: 1.5; }
+.reto-panel .btn { width: fit-content; }
+.reto-acceso { max-width: 440px; margin: 10vh auto 0; }
+.reto-acceso form, .reto-formulario, .reto-formulario fieldset { display: grid; gap: 16px; }
+.reto-acceso form { margin-top: 20px; }
+.reto-panel :is(input,textarea) { width: 100%; min-width: 0; background: #fff; color: #202738; font: inherit; font-weight: 400; }
+.reto-panel textarea { resize: vertical; min-height: 80px; }
+.reto-panel fieldset { border: 0; min-inline-size: 0; }
+.reto-panel legend { margin-bottom: 14px; }
+.reto-formulario label, .reto-invitaciones label { display: grid; gap: 6px; line-height: 1.45; }
+.reto-identidad, .reto-invitaciones { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.reto-panel .reto-ayuda { margin: 0; color: #515e6b; font-size: .91rem; }
+.reto-panel h2 + .reto-ayuda { margin: 6px 0 14px; }
+.reto-panel .reto-error { margin: 0; color: #9f2525; }
+.reto-invitaciones > div { border: 1px solid #d8dfe5; border-radius: 8px; padding: 14px; }
+.reto-invitaciones p { margin: 4px 0 12px; font-size: .92rem; }
+.reto-invitaciones [role="status"] { display: block; margin-top: 4px; font-size: .85rem; }
+.reto-lista { list-style: none; padding: 0; }
+.reto-lista li, .reto-puntaje, .reto-total { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid #e1e5e9; }
+.reto-lista a, .reto-enlace { color: #1f3855; text-underline-offset: 3px; font-weight: 600; }
+.reto-lista small, .reto-puntaje small { display: block; color: #515e6b; font-size: .85rem; font-weight: 400; }
+.reto-enlace { display: inline-block; margin-top: 14px; }
+.reto-respuestas > div { padding-top: 18px; }
+.reto-respuestas dt { font-weight: 650; }
+.reto-respuestas dd, .reto-lista strong, .reto-lista small { overflow-wrap: anywhere; }
+.reto-respuestas dd { white-space: pre-wrap; margin-top: 5px; line-height: 1.55; }
+.reto-puntaje { padding: 0 0 10px; }
+.reto-puntaje > div { white-space: nowrap; }
+.reto-puntaje input { width: 4.5rem; }
+.reto-nota { color: #d6e4ee; font-size: .9rem; }
+@media (max-width: 560px) {
+  .reto { padding: 18px 12px 40px; }
+  .reto-marca { margin-bottom: 24px; }
+  .reto-identidad, .reto-invitaciones { grid-template-columns: 1fr; }
+  .reto-galeria { gap: 8px; }
+  .reto-galeria figcaption { font-size: .76rem; }
+  .reto-panel .btn { min-height: 44px; }
+  .reto-panel input, .reto-panel textarea { font-size: 1rem; }
+}

@@ -1,0 +1,31 @@
+import 'server-only'
+import { cache } from 'react'
+import { cookies } from 'next/headers'
+import { timingSafeEqual } from 'node:crypto'
+import { haySesionAdmin } from './admin-session'
+import { ID_DESAFIO, esUUID, type FichaDesafio, type RolDesafio } from './desafio-tecnico'
+import { supabase } from './supabase'
+
+export const BUCKET_DESAFIO = 'desafios-internos'
+export const cookieDesafio = (rol: RolDesafio) => 'amp_desafio_' + rol
+
+// Se comparte sólo dentro de la solicitud. Las claves nunca se pasan al formulario ni al jurado.
+export const configuracionDesafio = cache(async () => {
+  const { data, error } = await supabase.from('desafios_internos')
+    .select('ficha,clave_vendedores,clave_jurado').eq('id', ID_DESAFIO).single()
+  if (error || !data) throw new Error('No se pudo consultar el desafío.')
+  return data as { ficha: FichaDesafio; clave_vendedores: string; clave_jurado: string }
+})
+
+export async function claveValida(rol: RolDesafio, clave: string) {
+  if (!esUUID(clave)) return false
+  const config = await configuracionDesafio()
+  const esperada = rol === 'vendedores' ? config.clave_vendedores : config.clave_jurado
+  return esUUID(esperada) && timingSafeEqual(Buffer.from(clave.toLowerCase()), Buffer.from(esperada.toLowerCase()))
+}
+
+export async function tieneAccesoDesafio(rol: RolDesafio) {
+  if (rol === 'jurado' && await haySesionAdmin()) return true
+  const clave = (await cookies()).get(cookieDesafio(rol))?.value
+  return clave ? claveValida(rol, clave) : false
+}
