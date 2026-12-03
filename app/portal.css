@@ -242,6 +242,7 @@ input:focus, select:focus { box-shadow: 0 0 0 3px #1F385512; }
 .admin-eventos-nav { display: flex; flex-wrap: wrap; gap: 14px 36px; margin-bottom: 24px; }
 .admin-eventos-nav h2 { font-size: .84rem; font-weight: 600; color: var(--amp-admin-muted); margin: 0 0 6px; }
 .admin-opciones, .admin-archivo-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.admin-opciones a.tab { display: inline-flex; align-items: center; }
 .admin-archivo-heading { justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .admin-archivo-heading h2, .admin-actas h2, .event-manager-heading h2 { font-size: 1.1rem; font-weight: 600; }
 .admin-actas details { margin-top: 12px; }

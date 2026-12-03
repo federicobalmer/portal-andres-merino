@@ -113,10 +113,7 @@ export default function AdminPage() {
       <div className="admin-contenido">
         <header className="admin-topbar">
           <Image src="/logo-andres-merino-blanco.svg" alt="Andrés Merino" width={104} height={54} className="admin-brand-logo" />
-          <div className="admin-opciones">
-            <Link className="btn btn-secondary" href="/admin/desafio" prefetch={false}>Desafío interno</Link>
-            <button className="btn btn-secondary" onClick={salir}>Cerrar sesión</button>
-          </div>
+          <button className="btn btn-secondary" onClick={salir}>Cerrar sesión</button>
         </header>
         {errorSalida && <p className="alert alert-error" role="alert">{errorSalida}</p>}
 
@@ -127,10 +124,17 @@ export default function AdminPage() {
               <div key={grupo.nombre} role="group" aria-label={grupo.nombre}>
                 <h2>{grupo.nombre}</h2>
                 <div className="admin-opciones">
-                  {grupo.opciones.map(opcion => (
-                    <button key={opcion.id} type="button" className={`tab${opcionActiva === opcion.id ? ' active' : ''}`}
-                      aria-pressed={opcionActiva === opcion.id} onClick={() => setVista(opcion.id)}>{opcion.nombre}</button>
-                  ))}
+                  {grupo.opciones.map(opcion => {
+                    const boton = (
+                      <button key={opcion.id} type="button" className={`tab${opcionActiva === opcion.id ? ' active' : ''}`}
+                        aria-pressed={opcionActiva === opcion.id} onClick={() => setVista(opcion.id)}>{opcion.nombre}</button>
+                    )
+                    if (opcion.id !== 'actas') return boton
+                    return <div className="admin-opciones" key={opcion.id}>
+                      {boton}
+                      <Link className="tab" href="/admin/desafio" prefetch={false}>Desafío interno</Link>
+                    </div>
+                  })}
                 </div>
               </div>
             ))}
