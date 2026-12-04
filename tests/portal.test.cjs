@@ -861,7 +861,7 @@ test('El plazo incluye el último minuto del día en Mendoza y cierra exactament
   const { plazoTerminado, ultimoMinutoParaParticipar } = cargar('lib/desafio-tecnico.ts')
   const cierre = '2026-12-12T03:00:00Z'
   const medianoche = Date.parse(cierre)
-  assert.equal(ultimoMinutoParaParticipar(cierre), '11 de diciembre a las 23:59 (hora argentina)')
+  assert.equal(ultimoMinutoParaParticipar(cierre), '11 de diciembre a las 23:59')
   assert.equal(plazoTerminado(cierre, medianoche - 1), false)
   assert.equal(plazoTerminado(cierre, medianoche), true)
   assert.equal(plazoTerminado(null, medianoche + 1), false)

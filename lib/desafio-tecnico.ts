@@ -43,7 +43,7 @@ export function ultimoMinutoParaParticipar(cierre: string) {
   const zona = 'America/Argentina/Mendoza'
   const fecha = ultimo.toLocaleDateString('es-AR', { day: 'numeric', month: 'long', timeZone: zona })
   const hora = ultimo.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: zona })
-  return fecha + ' a las ' + hora + ' (hora argentina)'
+  return fecha + ' a las ' + hora
 }
 
 export function leerPropuesta(datos: FormData) {

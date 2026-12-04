@@ -101,13 +101,12 @@ export function Propuesta({ preguntas, envio }: { preguntas: string[]; envio: st
       <span id="avance-propuesta">Paso {paso + 1} de {PASOS.length}</span>
     </div>
     {PASOS.map(({ titulo, desde, hasta }, i) => <fieldset key={titulo} hidden={paso !== i} aria-label={titulo}>
-      {i === 0 ? <>
-        <p className="reto-ayuda">Podés enviar una propuesta por nombre y apellido. El jurado la evalúa por número.</p>
+      {i === 0 ? (
         <div className="reto-identidad">
           <label>Nombre y apellido<input name="nombre" required={paso === i} readOnly={pendiente} maxLength={120} autoComplete="name" onBlur={e => anticiparConsulta(e.currentTarget.value)} /></label>
           <label>Sucursal<input name="sucursal" required={paso === i} readOnly={pendiente} maxLength={100} /></label>
         </div>
-      </> : preguntas.slice(desde, hasta).map((pregunta, j) => <label key={pregunta}>
+      ) : preguntas.slice(desde, hasta).map((pregunta, j) => <label key={pregunta}>
         {desde + j + 1}. {pregunta}
         <textarea name={'respuesta-' + (desde + j)} required={paso === i} maxLength={3000} rows={3} />
       </label>)}
