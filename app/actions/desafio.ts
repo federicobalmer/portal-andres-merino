@@ -3,7 +3,7 @@ import { cookies } from 'next/headers'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
-import { claveValida, configuracionDesafio, cookieDesafio, tieneAccesoDesafio } from '@/lib/desafio-interno'
+import { claveValida, configuracionConAcceso, cookieDesafio, tieneAccesoDesafio } from '@/lib/desafio-interno'
 import { ID_DESAFIO, RUTA_DESAFIO, leerEvaluacion, leerPropuesta, nombreCompletoValido, plazoTerminado, type RolDesafio } from '@/lib/desafio-tecnico'
 
 const NOMBRE_REGISTRADO = 'Ya recibimos una propuesta con ese nombre y apellido.'
@@ -27,9 +27,10 @@ export async function salirDesafio(rol: RolDesafio) {
 }
 
 export async function comprobarParticipacion(nombre: string) {
-  if (!await tieneAccesoDesafio('vendedores')) return { error: ACCESO_VENDEDORES }
+  const config = await configuracionConAcceso('vendedores')
+  if (!config) return { error: ACCESO_VENDEDORES }
   if (!nombreCompletoValido(nombre)) return { error: 'Escribí tu nombre y apellido.' }
-  if (plazoTerminado((await configuracionDesafio()).cierre_at)) return { error: PLAZO_TERMINADO }
+  if (plazoTerminado(config.cierre_at)) return { error: PLAZO_TERMINADO }
   const { data, error } = await supabase.rpc('desafio_nombre_registrado', { p_desafio: ID_DESAFIO, p_nombre: nombre })
   if (error || typeof data !== 'boolean') return { error: 'No se pudo verificar tu participación. Volvé a intentarlo.' }
   return data ? { error: NOMBRE_REGISTRADO } : { ok: true } as const

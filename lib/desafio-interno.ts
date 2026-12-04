@@ -17,15 +17,27 @@ export const configuracionDesafio = cache(async () => {
   return data as { ficha: FichaDesafio; clave_vendedores: string; clave_jurado: string; cierre_at: string | null }
 })
 
-export async function claveValida(rol: RolDesafio, clave: string) {
-  if (!esUUID(clave)) return false
-  const config = await configuracionDesafio()
+function coincideClave(config: Awaited<ReturnType<typeof configuracionDesafio>>, rol: RolDesafio, clave: string) {
   const esperada = rol === 'vendedores' ? config.clave_vendedores : config.clave_jurado
   return esUUID(esperada) && timingSafeEqual(Buffer.from(clave.toLowerCase()), Buffer.from(esperada.toLowerCase()))
 }
 
+export async function claveValida(rol: RolDesafio, clave: string) {
+  return esUUID(clave) && coincideClave(await configuracionDesafio(), rol, clave)
+}
+
+export async function configuracionConAcceso(...roles: RolDesafio[]) {
+  const sesion = await cookies()
+  const invitaciones = roles.flatMap(rol => {
+    const clave = sesion.get(cookieDesafio(rol))?.value
+    return esUUID(clave) ? [{ rol, clave }] : []
+  })
+  const admin = roles.includes('jurado') && await haySesionAdmin()
+  if (!admin && !invitaciones.length) return null
+  const config = await configuracionDesafio()
+  return admin || invitaciones.some(({ rol, clave }) => coincideClave(config, rol, clave)) ? config : null
+}
+
 export async function tieneAccesoDesafio(rol: RolDesafio) {
-  if (rol === 'jurado' && await haySesionAdmin()) return true
-  const clave = (await cookies()).get(cookieDesafio(rol))?.value
-  return clave ? claveValida(rol, clave) : false
+  return Boolean(await configuracionConAcceso(rol))
 }

@@ -210,14 +210,26 @@ test('Cartelera conserva eventos completos, distingue espera y oculta invitacion
     { id: 'espera', slug: 'espera', cupo_maximo: 55, lista_espera: true },
     { id: 'abierto', slug: 'abierto', cupo_maximo: 55, lista_espera: false },
     { id: 'oculto', slug: 'invitacion-privada', mostrar_en_cartelera: false },
+    { id: 'codigo', slug: 'con-invitacion', codigo_acceso: 'privado' },
     { id: 'pasado', slug: 'evento-pasado', fecha_evento: '2000-01-01', hora_evento: '18:00 hs' },
     { id: 'programado', slug: 'programado', fecha_apertura: '2099-01-01T23:00:00Z' },
   ].map(f => ({ ...f, estado: 'abierto', inscripciones: [{ count: f.id === 'abierto' ? 54 : 55 }] }))
   const supabase = { from: tabla => {
     let id
+    let candidatas = eventos
     const query = {
       select: () => query, eq: (campo, valor) => { if (campo === 'formulario_id') id = valor; return query }, order: () => query,
-      abortSignal: async () => tabla === 'formularios_config' ? { data: eventos, error: null } : { count: id === 'abierto' ? 54 : 55, error: null },
+      not(campo, op, valor) {
+        assert.deepEqual([campo, op, valor], ['mostrar_en_cartelera', 'is', false])
+        candidatas = candidatas.filter(f => f.mostrar_en_cartelera !== false)
+        return query
+      },
+      or(filtro) {
+        assert.equal(filtro, 'codigo_acceso.is.null,codigo_acceso.eq.""')
+        candidatas = candidatas.filter(f => !f.codigo_acceso)
+        return query
+      },
+      abortSignal: async () => tabla === 'formularios_config' ? { data: candidatas, error: null } : { count: id === 'abierto' ? 54 : 55, error: null },
     }
     return query
   } }
@@ -443,25 +455,27 @@ function tablaInscriptosQA(filas, config = {}, acciones = {}) {
 }
 const inscritoQA = { id: 'inscrito-qa', creado_at: '2026-11-03T02:30:00Z', presente: false, en_espera: false, datos: { nombre: 'Ana', apellido: 'Pérez', telefono: '2615551234', email: 'ana@example.test', empresa_estudio: 'Estudio QA' } }
 
-test('Los dos PDF incrustan el mismo logo azul sin red y conservan las filas', () => {
+test('Los dos PDF abren la ventana al hacer clic, incrustan el logo azul y conservan las filas', async () => {
   const svg = fs.readFileSync(path.join(root, 'public/logo-andres-merino-impresion.svg'), 'utf8').trim().replace(/\r\n/g, '\n')
   assert.match(svg, /<path fill="#1f3855"/)
   assert.doesNotMatch(svg, /<rect|<image|<script|background/)
   const lista = [inscritoQA, { ...inscritoQA, datos: { nombre: 'Iris', apellido: 'Arce' } }, { ...inscritoQA, en_espera: true, datos: { nombre: 'No figura', apellido: 'Espera' } }]
   const qa = tablaInscriptosQA(lista, { titulo: 'Capacitación <QA>' })
   const botones = nodosInscriptos(qa.render()).filter(n => n.type === 'button')
-  let html, carga, impresiones = 0
+  let html, carga, impresiones = 0, aperturas = 0
   const ventanaPrevia = global.window
   global.window = {
     location: { origin: 'https://portal.example.test' },
-    open: () => ({
-      document: { write: contenido => { html = contenido }, close() {}, readyState: 'loading' },
+    open: () => { aperturas++; return {
+      document: { open() {}, write: contenido => { html = contenido }, close() {}, readyState: 'loading' },
       focus() {}, print() { impresiones++ },
       addEventListener: (evento, fn, opciones) => { assert.equal(evento, 'load'); assert.deepEqual(opciones, { once: true }); carga = fn },
-    }),
+    } },
   }
   try {
-    botones.find(n => textoInscriptos(n) === 'Lista de asistencia').props.onClick()
+    const primera = botones.find(n => textoInscriptos(n) === 'Lista de asistencia').props.onClick()
+    assert.equal(aperturas, 1, 'La ventana abre antes de esperar la plantilla de impresión')
+    await primera
     assert.match(html, /<header class="asistencia-encabezado">[\s\S]*Capacitación &lt;QA&gt;[\s\S]*<svg class="asistencia-logo"/)
     assert.ok(html.includes(svg.replace('<svg ', '<svg class="asistencia-logo" role="img" aria-label="Andrés Merino" ')))
     assert.doesNotMatch(html, /<img|https?:\/\/portal/)
@@ -471,7 +485,7 @@ test('Los dos PDF incrustan el mismo logo azul sin red y conservan las filas', (
     assert.equal(impresiones, 0)
     carga()
     assert.equal(impresiones, 1)
-    botones.find(n => textoInscriptos(n) === 'PDF de inscriptos').props.onClick()
+    await botones.find(n => textoInscriptos(n) === 'PDF de inscriptos').props.onClick()
     assert.match(html, /<svg class="asistencia-logo"/)
     assert.match(html, /ana@example\.test|No figura/)
     assert.doesNotMatch(html, /class="box"/)
@@ -832,7 +846,10 @@ test('Desafío interno comprueba el permiso correspondiente antes de consultar p
   const acciones = cargar('app/actions/desafio.ts', {
     'next/cache': {}, 'next/navigation': {}, 'next/headers': {},
     '@/lib/supabase': { supabase: { from() { throw new Error('No debería consultar datos') } } },
-    '@/lib/desafio-interno': { tieneAccesoDesafio: async rol => { roles.push(rol); return false } },
+    '@/lib/desafio-interno': {
+      configuracionConAcceso: async rol => { roles.push(rol); return null },
+      tieneAccesoDesafio: async rol => { roles.push(rol); return false },
+    },
   })
   assert.ok((await acciones.comprobarParticipacion('Vendedora de prueba')).error)
   assert.ok((await acciones.enviarPropuesta(new FormData())).error)
@@ -914,6 +931,7 @@ test('El vendedor comprueba su nombre antes de las preguntas y conserva las resp
   let cursor = 0
   let verificacion
   let registrado = true
+  let consultasDeNombre = 0
   const { Propuesta } = cargar('app/equipo/desafio/Propuesta.tsx', {
     react: { useRef: () => ({ current: null }), useEffect() {}, useTransition: () => [false, fn => { verificacion = fn() }],
       useState(inicial) {
@@ -923,20 +941,27 @@ test('El vendedor comprueba su nombre antes de las preguntas y conserva las resp
       } },
     '@/app/actions/desafio': { comprobarParticipacion: async nombre => {
       assert.equal(nombre, 'Ana Pérez')
+      consultasDeNombre++
       return registrado ? { error: 'Nombre registrado' } : { ok: true }
     } },
   })
   const preguntas = Array.from({ length: 8 }, (_, i) => 'Pregunta ' + (i + 1))
   const render = () => { cursor = 0; return Propuesta({ preguntas, envio: 'prueba' }) }
-  const avanzar = async () => {
-    render().props.onSubmit({ preventDefault() {}, currentTarget: {
+  const avanzar = async (anticipar = false) => {
+    const formulario = render()
+    if (anticipar) {
+      const nombre = nodosInscriptos(formulario).find(n => n.props.name === 'nombre')
+      nombre.props.onBlur({ currentTarget: { value: 'Ana Pérez' } })
+    }
+    formulario.props.onSubmit({ preventDefault() {}, currentTarget: {
       querySelectorAll: () => [], elements: { namedItem: () => ({ value: 'Ana Pérez' }) },
     } })
     await verificacion
   }
   const requeridos = () => nodosInscriptos(render()).filter(n => n.props.required).map(n => n.props.name)
   assert.deepEqual(requeridos(), ['nombre', 'sucursal'])
-  await avanzar()
+  await avanzar(true)
+  assert.equal(consultasDeNombre, 1, 'Completar la sucursal y tocar Continuar comparten la consulta de nombre')
   assert.deepEqual(requeridos(), ['nombre', 'sucursal'])
   assert.equal(textoInscriptos(nodosInscriptos(render()).find(n => n.props.role === 'alert')), 'Nombre registrado')
   registrado = false
@@ -962,8 +987,11 @@ test('Las miniaturas del desafío respetan el acceso privado y las fotos anterio
   const descargas = []
   const { GET } = cargar('app/equipo/desafio/fotos/[numero]/route.ts', {
     '@/lib/desafio-interno': {
-      BUCKET_DESAFIO: 'prueba', tieneAccesoDesafio: async () => acceso,
-      configuracionDesafio: async () => ({ ficha: { fotos: Array(5).fill(foto) } }),
+      BUCKET_DESAFIO: 'prueba',
+      configuracionConAcceso: async (...roles) => {
+        assert.deepEqual(roles, ['vendedores', 'jurado'])
+        return acceso ? { ficha: { fotos: Array(5).fill(foto) } } : null
+      },
     },
     '@/lib/supabase': { supabase: { storage: { from: () => ({ download: async ruta => {
       const archivo = ruta.split('/').pop()

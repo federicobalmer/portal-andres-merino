@@ -20,7 +20,7 @@ export function Evaluacion({ id, revision, puntos, observacion }: { id: number; 
       try {
         const res = await guardarEvaluacion(id, revision, datos)
         if (res.error) setError(res.error)
-        else { router.push(RUTA_DESAFIO + '/jurado'); router.refresh() }
+        else router.push(RUTA_DESAFIO + '/jurado')
       } catch { setError('No se pudo confirmar el guardado. Revisá la propuesta antes de reintentar.') }
     })
   }

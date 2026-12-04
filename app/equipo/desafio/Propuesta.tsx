@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { comprobarParticipacion, enviarPropuesta } from '@/app/actions/desafio'
+import { nombreCompletoValido } from '@/lib/desafio-tecnico'
 
 const PASOS = [
   { titulo: 'Tus datos', desde: 0, hasta: 0 },
@@ -16,6 +17,7 @@ export function Propuesta({ preguntas, envio }: { preguntas: string[]; envio: st
   const [pendiente, iniciar] = useTransition()
   const encabezado = useRef<HTMLHeadingElement>(null)
   const cambioDePaso = useRef(false)
+  const consultaNombre = useRef<{ nombre: string; resultado: ReturnType<typeof comprobarParticipacion> } | null>(null)
   const ultimo = paso === PASOS.length - 1
 
   useEffect(() => {
@@ -29,6 +31,22 @@ export function Propuesta({ preguntas, envio }: { preguntas: string[]; envio: st
     cambioDePaso.current = true
     setError('')
     setPaso(destino)
+  }
+
+  function consultarNombre(nombre: string) {
+    if (consultaNombre.current?.nombre === nombre) return consultaNombre.current.resultado
+    const resultado = comprobarParticipacion(nombre)
+    consultaNombre.current = { nombre, resultado }
+    return resultado
+  }
+
+  function anticiparConsulta(valor: string) {
+    const nombre = valor.trim()
+    if (!nombreCompletoValido(nombre)) return
+    const consulta = consultarNombre(nombre)
+    void consulta.catch(() => {
+      if (consultaNombre.current?.resultado === consulta) consultaNombre.current = null
+    })
   }
 
   function continuar(e: React.FormEvent<HTMLFormElement>) {
@@ -47,10 +65,13 @@ export function Propuesta({ preguntas, envio }: { preguntas: string[]; envio: st
       setError('')
       iniciar(async () => {
         try {
-          const res = await comprobarParticipacion(nombre.value.trim())
-          if (res.error) setError(res.error)
+          const res = await consultarNombre(nombre.value.trim())
+          if (res.error) { consultaNombre.current = null; setError(res.error) }
           else irAPaso(1)
-        } catch { setError('No se pudo verificar tu participación. Volvé a intentarlo.') }
+        } catch {
+          consultaNombre.current = null
+          setError('No se pudo verificar tu participación. Volvé a intentarlo.')
+        }
       })
       return
     }
@@ -83,7 +104,7 @@ export function Propuesta({ preguntas, envio }: { preguntas: string[]; envio: st
       {i === 0 ? <>
         <p className="reto-ayuda">Podés enviar una propuesta por nombre y apellido. El jurado la evalúa por número.</p>
         <div className="reto-identidad">
-          <label>Nombre y apellido<input name="nombre" required={paso === i} readOnly={pendiente} maxLength={120} autoComplete="name" /></label>
+          <label>Nombre y apellido<input name="nombre" required={paso === i} readOnly={pendiente} maxLength={120} autoComplete="name" onBlur={e => anticiparConsulta(e.currentTarget.value)} /></label>
           <label>Sucursal<input name="sucursal" required={paso === i} readOnly={pendiente} maxLength={100} /></label>
         </div>
       </> : preguntas.slice(desde, hasta).map((pregunta, j) => <label key={pregunta}>

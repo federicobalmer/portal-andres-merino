@@ -8,7 +8,7 @@ export function Caso({ ficha, cierre, secundario = false, children }: { ficha: F
     const ruta = RUTA_DESAFIO + '/fotos/' + (i + 1)
     return <a key={foto.archivo} href={ruta} target="_blank" rel="noreferrer" aria-label={'Ampliar foto ' + (i + 1) + '. ' + foto.texto}>
       <figure>
-        <Image src={foto.miniatura ? ruta + '?vista=miniatura' : ruta} unoptimized width={384} height={512} alt={foto.texto} />
+        <Image src={foto.miniatura ? ruta + '?vista=miniatura' : ruta} unoptimized width={384} height={336} loading={i < 3 ? 'eager' : 'lazy'} alt={foto.texto} />
         <figcaption>{foto.etiqueta || foto.texto}</figcaption>
       </figure>
     </a>

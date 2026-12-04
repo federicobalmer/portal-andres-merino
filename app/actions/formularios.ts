@@ -143,16 +143,18 @@ export async function listarCartelera() {
   noStore()
   const { data, error } = await supabase
     .from('formularios_config')
-    .select('id,titulo,slug,estado,fecha_evento,hora_evento,lugar_evento,codigo_acceso,fecha_apertura,fecha_cierre,cupo_maximo,lista_espera,mostrar_en_cartelera,inscripciones:formularios_respuestas(count)')
+    .select('titulo,slug,estado,fecha_evento,hora_evento,lugar_evento,fecha_apertura,fecha_cierre,cupo_maximo,lista_espera,inscripciones:formularios_respuestas(count)')
     .eq('inscripciones.en_espera', false)
     .eq('estado', 'abierto')
     .eq('archivado', false)
+    .not('mostrar_en_cartelera', 'is', false)
+    .or('codigo_acceso.is.null,codigo_acceso.eq.""')
     .order('fecha_evento', { ascending: true, nullsFirst: false })
     .abortSignal(AbortSignal.timeout(8000))
   if (error || !data) throw new Error('No se pudo consultar la agenda.')
 
   const ahora = new Date()
-  const visibles = data.filter(f => f.mostrar_en_cartelera !== false && !f.codigo_acceso && eventoVigenteEnCartelera(f.fecha_evento, f.hora_evento, ahora))
+  const visibles = data.filter(f => eventoVigenteEnCartelera(f.fecha_evento, f.hora_evento, ahora))
   return visibles.flatMap(f => {
     const estado = estadoInscripcion(f, f.inscripciones?.[0]?.count ?? 0, ahora)
     if (estado.tipo === 'cerrado' || estado.tipo === 'archivado') return []

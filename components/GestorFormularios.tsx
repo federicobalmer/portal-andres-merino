@@ -9,7 +9,6 @@ import { enviarNovedadInscriptos, estadoCorreosFormulario, reintentarCorreosForm
 import { CAMPOS_FORM, slugify, formatearFechaEvento, fechaCierreLocal, fechaCierreUTC, eventoVigenteEnCartelera, esCapacitacionAnterior, type Formulario, type CampoCustom } from '@/lib/formularios-tipos'
 import { estadoInscripcion } from '@/lib/formulario-validacion'
 import { celdaCSV } from '@/lib/exportaciones'
-import { documentoInscriptos } from '@/lib/impresion-inscriptos'
 
 type Vista = 'lista' | 'form' | 'inscriptos'
 
@@ -288,20 +287,28 @@ export function GestorFormularios({ listado, onAbrirCharla }: { listado: 'inscri
   }
 
 
-  function imprimirInscriptos(modo: 'inscriptos' | 'asistencia') {
+  async function imprimirInscriptos(modo: 'inscriptos' | 'asistencia') {
     if (!activo) return
-    const documento = documentoInscriptos(activo, inscriptos, modo)
-    if (!documento) { setErrorOperacion('No hay registros para esta exportación.'); return }
     setErrorOperacion('')
     const w = window.open('', '_blank')
     if (!w) { setErrorOperacion('El navegador bloqueó la impresión. Permití ventanas emergentes para este sitio, o descargá el CSV.'); return }
     w.opener = null
-    w.document.write(documento)
-    w.document.close()
-    w.focus()
-    const imprimir = () => { if (!w.closed) w.print() }
-    if (w.document.readyState === 'complete') imprimir()
-    else w.addEventListener('load', imprimir, { once: true })
+    try {
+      const { documentoInscriptos } = await import('@/lib/impresion-inscriptos')
+      if (w.closed) return
+      const documento = documentoInscriptos(activo, inscriptos, modo)
+      if (!documento) { w.close(); setErrorOperacion('No hay registros para esta exportación.'); return }
+      w.document.open()
+      w.document.write(documento)
+      w.document.close()
+      w.focus()
+      const imprimir = () => { if (!w.closed) w.print() }
+      if (w.document.readyState === 'complete') imprimir()
+      else w.addEventListener('load', imprimir, { once: true })
+    } catch {
+      if (!w.closed) w.close()
+      setErrorOperacion('No se pudo preparar la impresión. Volvé a intentarlo.')
+    }
   }
 
   const base = typeof window !== 'undefined' ? window.location.origin : ''

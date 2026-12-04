@@ -1,11 +1,9 @@
 'use client'
 import { useEffect, useRef, useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
 import { ingresarDesafio } from '@/app/actions/desafio'
 import { esUUID, type RolDesafio } from '@/lib/desafio-tecnico'
 
 export function Acceso({ rol }: { rol: RolDesafio }) {
-  const router = useRouter()
   const campo = useRef<HTMLInputElement>(null)
   const [error, setError] = useState('')
   const [pendiente, iniciar] = useTransition()
@@ -26,7 +24,6 @@ export function Acceso({ rol }: { rol: RolDesafio }) {
       try {
         const res = await ingresarDesafio(rol, clave)
         if (res.error) setError(res.error)
-        else router.refresh()
       } catch { setError('No se pudo verificar la invitación. Volvé a intentarlo.') }
     })
   }

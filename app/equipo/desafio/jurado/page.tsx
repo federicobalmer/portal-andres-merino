@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ID_DESAFIO, RUTA_DESAFIO } from '@/lib/desafio-tecnico'
-import { configuracionDesafio, tieneAccesoDesafio } from '@/lib/desafio-interno'
+import { configuracionConAcceso } from '@/lib/desafio-interno'
 import { supabase } from '@/lib/supabase'
 import { leerPaginas } from '@/lib/paginacion'
 import { Acceso } from '../Acceso'
@@ -12,8 +12,9 @@ import { Evaluacion } from './Evaluacion'
 const RUTA_JURADO = RUTA_DESAFIO + '/jurado'
 
 export default async function Jurado({ searchParams }: { searchParams: Promise<{ propuesta?: string }> }) {
-  if (!await tieneAccesoDesafio('jurado')) return <><Marca /><Acceso rol="jurado" /></>
-  const { ficha, cierre_at } = await configuracionDesafio()
+  const config = await configuracionConAcceso('jurado')
+  if (!config) return <><Marca /><Acceso rol="jurado" /></>
+  const { ficha, cierre_at } = config
   const { propuesta } = await searchParams
 
   if (propuesta !== undefined) {
