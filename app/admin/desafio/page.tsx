@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { haySesionAdmin } from '@/lib/admin-session'
 import { configuracionDesafio } from '@/lib/desafio-interno'
-import { ID_DESAFIO, RUTA_DESAFIO } from '@/lib/desafio-tecnico'
+import { ID_DESAFIO, RUTA_DESAFIO, ultimoMinutoParaParticipar } from '@/lib/desafio-tecnico'
 import { supabase } from '@/lib/supabase'
 import { leerPaginas } from '@/lib/paginacion'
 import { Invitacion } from './Invitacion'
@@ -28,7 +28,9 @@ export default async function AdminDesafio() {
     </header>
     <p className="reto-antetitulo">Equipo interno</p>
     <h1 className="reto-titulo">{config.ficha.titulo}</h1>
-    <p className="reto-subtitulo">{config.ficha.subtitulo} · {config.ficha.sede}</p>
+    <p className="reto-subtitulo">{config.ficha.subtitulo} · {config.ficha.sede}
+      {config.cierre_at && <><br />Cierre de propuestas · {ultimoMinutoParaParticipar(config.cierre_at)}</>}
+    </p>
     <section className="reto-panel">
       <h2>Invitaciones</h2>
       <p className="reto-ayuda">Cada enlace da acceso a quien lo recibe. Compartilo sólo con el grupo indicado.</p>

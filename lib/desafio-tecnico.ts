@@ -30,13 +30,30 @@ function texto(datos: FormData, clave: string) {
   return typeof valor === 'string' ? valor.trim() : ''
 }
 
+export function nombreCompletoValido(nombre: unknown): nombre is string {
+  return typeof nombre === 'string' && nombre.length <= 120 && /\S\s+\S/u.test(nombre.trim())
+}
+
+export function plazoTerminado(cierre: string | null, ahora = Date.now()) {
+  return cierre !== null && ahora >= Date.parse(cierre)
+}
+
+export function ultimoMinutoParaParticipar(cierre: string) {
+  const ultimo = new Date(Date.parse(cierre) - 1)
+  const zona = 'America/Argentina/Mendoza'
+  const fecha = ultimo.toLocaleDateString('es-AR', { day: 'numeric', month: 'long', timeZone: zona })
+  const hora = ultimo.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: zona })
+  return fecha + ' a las ' + hora + ' (hora argentina)'
+}
+
 export function leerPropuesta(datos: FormData) {
   const nombre = texto(datos, 'nombre')
   const sucursal = texto(datos, 'sucursal')
   const envio = texto(datos, 'envio')
   const respuestas = Array.from({ length: NUM_PREGUNTAS }, (_, i) => texto(datos, 'respuesta-' + i))
   if (!esUUID(envio)) return { error: 'Actualizá la página para iniciar tu propuesta.' } as const
-  if (!nombre || nombre.length > 120 || !sucursal || sucursal.length > 100) return { error: 'Revisá tu nombre y sucursal.' } as const
+  if (!nombreCompletoValido(nombre)) return { error: 'Escribí tu nombre y apellido.' } as const
+  if (!sucursal || sucursal.length > 100) return { error: 'Revisá tu sucursal.' } as const
   if (respuestas.some(r => !r || r.length > 3000)) return { error: 'Completá las ocho respuestas, con hasta 3000 caracteres cada una.' } as const
   return { valor: { nombre, sucursal, envio, respuestas } } as const
 }

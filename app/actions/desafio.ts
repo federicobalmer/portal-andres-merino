@@ -3,8 +3,12 @@ import { cookies } from 'next/headers'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
-import { claveValida, cookieDesafio, tieneAccesoDesafio } from '@/lib/desafio-interno'
-import { ID_DESAFIO, RUTA_DESAFIO, leerEvaluacion, leerPropuesta, type RolDesafio } from '@/lib/desafio-tecnico'
+import { claveValida, configuracionDesafio, cookieDesafio, tieneAccesoDesafio } from '@/lib/desafio-interno'
+import { ID_DESAFIO, RUTA_DESAFIO, leerEvaluacion, leerPropuesta, nombreCompletoValido, plazoTerminado, type RolDesafio } from '@/lib/desafio-tecnico'
+
+const NOMBRE_REGISTRADO = 'Ya recibimos una propuesta con ese nombre y apellido.'
+const PLAZO_TERMINADO = 'Terminó el plazo para enviar propuestas.'
+const ACCESO_VENDEDORES = 'Volvé a ingresar con la invitación de vendedores.'
 
 export async function ingresarDesafio(rol: RolDesafio, clave: string) {
   if ((rol !== 'vendedores' && rol !== 'jurado') || typeof clave !== 'string' || !await claveValida(rol, clave.trim())) {
@@ -22,17 +26,27 @@ export async function salirDesafio(rol: RolDesafio) {
   redirect(rol === 'jurado' ? RUTA_DESAFIO + '/jurado' : RUTA_DESAFIO)
 }
 
+export async function comprobarParticipacion(nombre: string) {
+  if (!await tieneAccesoDesafio('vendedores')) return { error: ACCESO_VENDEDORES }
+  if (!nombreCompletoValido(nombre)) return { error: 'Escribí tu nombre y apellido.' }
+  if (plazoTerminado((await configuracionDesafio()).cierre_at)) return { error: PLAZO_TERMINADO }
+  const { data, error } = await supabase.rpc('desafio_nombre_registrado', { p_desafio: ID_DESAFIO, p_nombre: nombre })
+  if (error || typeof data !== 'boolean') return { error: 'No se pudo verificar tu participación. Volvé a intentarlo.' }
+  return data ? { error: NOMBRE_REGISTRADO } : { ok: true } as const
+}
+
 export async function enviarPropuesta(datos: FormData) {
-  if (!await tieneAccesoDesafio('vendedores')) return { error: 'Volvé a ingresar con la invitación de vendedores.' }
+  if (!await tieneAccesoDesafio('vendedores')) return { error: ACCESO_VENDEDORES }
   const propuesta = leerPropuesta(datos)
   if (!propuesta.valor) return { error: propuesta.error }
   const { data, error } = await supabase.from('desafios_propuestas')
     .insert({ desafio: ID_DESAFIO, ...propuesta.valor }).select('id').single()
   if (!error && data) return { numero: Number(data.id) }
-  if (error?.code === '23505') {
+  if (error?.code === '23505' || error?.code === 'P0D01') {
     const existente = await supabase.from('desafios_propuestas').select('id')
       .eq('desafio', ID_DESAFIO).eq('envio', propuesta.valor.envio).maybeSingle()
     if (existente.data) return { numero: Number(existente.data.id) }
+    if (!existente.error) return { error: error.code === '23505' ? NOMBRE_REGISTRADO : PLAZO_TERMINADO }
   }
   return { error: 'No se pudo confirmar el envío. Podés volver a intentarlo.' }
 }

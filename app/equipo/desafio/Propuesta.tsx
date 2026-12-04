@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useRef, useState, useTransition } from 'react'
-import { enviarPropuesta } from '@/app/actions/desafio'
+import { comprobarParticipacion, enviarPropuesta } from '@/app/actions/desafio'
 
 const PASOS = [
   { titulo: 'Tus datos', desde: 0, hasta: 0 },
@@ -42,6 +42,18 @@ export function Propuesta({ preguntas, envio }: { preguntas: string[]; envio: st
         return
       }
     }
+    if (paso === 0) {
+      const nombre = form.elements.namedItem('nombre') as HTMLInputElement
+      setError('')
+      iniciar(async () => {
+        try {
+          const res = await comprobarParticipacion(nombre.value.trim())
+          if (res.error) setError(res.error)
+          else irAPaso(1)
+        } catch { setError('No se pudo verificar tu participación. Volvé a intentarlo.') }
+      })
+      return
+    }
     if (!ultimo) { irAPaso(paso + 1); return }
     const datos = new FormData(form)
     setError('')
@@ -69,10 +81,10 @@ export function Propuesta({ preguntas, envio }: { preguntas: string[]; envio: st
     </div>
     {PASOS.map(({ titulo, desde, hasta }, i) => <fieldset key={titulo} hidden={paso !== i} aria-label={titulo}>
       {i === 0 ? <>
-        <p className="reto-ayuda">Dejá tu nombre y sucursal sólo acá. El jurado evalúa las respuestas por número.</p>
+        <p className="reto-ayuda">Podés enviar una propuesta por nombre y apellido. El jurado la evalúa por número.</p>
         <div className="reto-identidad">
-          <label>Nombre y apellido<input name="nombre" required={paso === i} maxLength={120} autoComplete="name" /></label>
-          <label>Sucursal<input name="sucursal" required={paso === i} maxLength={100} /></label>
+          <label>Nombre y apellido<input name="nombre" required={paso === i} readOnly={pendiente} maxLength={120} autoComplete="name" /></label>
+          <label>Sucursal<input name="sucursal" required={paso === i} readOnly={pendiente} maxLength={100} /></label>
         </div>
       </> : preguntas.slice(desde, hasta).map((pregunta, j) => <label key={pregunta}>
         {desde + j + 1}. {pregunta}
@@ -82,7 +94,7 @@ export function Propuesta({ preguntas, envio }: { preguntas: string[]; envio: st
     {error && <p role="alert" className="reto-error">{error}</p>}
     <div className="reto-acciones">
       {paso > 0 && <button className="reto-atras" type="button" disabled={pendiente} onClick={() => irAPaso(paso - 1)}>Atrás</button>}
-      <button className="btn btn-primary" type="submit" disabled={pendiente}>{ultimo ? (pendiente ? 'Enviando…' : 'Enviar propuesta') : 'Continuar'}</button>
+      <button className="btn btn-primary" type="submit" disabled={pendiente}>{ultimo ? (pendiente ? 'Enviando…' : 'Enviar propuesta') : (pendiente ? 'Verificando…' : 'Continuar')}</button>
     </div>
   </form>
 }

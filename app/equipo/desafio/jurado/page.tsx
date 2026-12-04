@@ -13,7 +13,7 @@ const RUTA_JURADO = RUTA_DESAFIO + '/jurado'
 
 export default async function Jurado({ searchParams }: { searchParams: Promise<{ propuesta?: string }> }) {
   if (!await tieneAccesoDesafio('jurado')) return <><Marca /><Acceso rol="jurado" /></>
-  const { ficha } = await configuracionDesafio()
+  const { ficha, cierre_at } = await configuracionDesafio()
   const { propuesta } = await searchParams
 
   if (propuesta !== undefined) {
@@ -42,7 +42,7 @@ export default async function Jurado({ searchParams }: { searchParams: Promise<{
     <Marca rol="jurado" />
     <p className="reto-antetitulo">{ficha.titulo} · Jurado</p>
     <h1 className="reto-titulo">Evaluación de propuestas</h1>
-    <details className="reto-criterios"><summary>Consultar el caso y las fotografías</summary><Caso ficha={ficha} secundario /></details>
+    <details className="reto-criterios"><summary>Consultar el caso y las fotografías</summary><Caso ficha={ficha} cierre={cierre_at} secundario /></details>
     <section className="reto-panel">
       <h2>Propuestas recibidas</h2>
       {propuestas.length ? <ul className="reto-lista">{propuestas.map(p => <li key={p.id}>

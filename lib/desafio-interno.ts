@@ -12,9 +12,9 @@ export const cookieDesafio = (rol: RolDesafio) => 'amp_desafio_' + rol
 // Se comparte sólo dentro de la solicitud. Las claves nunca se pasan al formulario ni al jurado.
 export const configuracionDesafio = cache(async () => {
   const { data, error } = await supabase.from('desafios_internos')
-    .select('ficha,clave_vendedores,clave_jurado').eq('id', ID_DESAFIO).single()
+    .select('ficha,clave_vendedores,clave_jurado,cierre_at').eq('id', ID_DESAFIO).single()
   if (error || !data) throw new Error('No se pudo consultar el desafío.')
-  return data as { ficha: FichaDesafio; clave_vendedores: string; clave_jurado: string }
+  return data as { ficha: FichaDesafio; clave_vendedores: string; clave_jurado: string; cierre_at: string | null }
 })
 
 export async function claveValida(rol: RolDesafio, clave: string) {

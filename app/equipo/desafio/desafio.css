@@ -14,6 +14,7 @@
 .reto-contexto span + span { padding-left: 10px; border-left: 1px solid #ffffff52; }
 .reto-caso :is(h1,h2) { color: #fff; font-weight: 650; font-size: clamp(1.42rem, 2.9vw, 1.95rem); line-height: 1.17; margin: 8px 0 10px; }
 .reto-caso > p { max-width: 65ch; font-size: .94rem; line-height: 1.48; }
+.reto-caso .reto-fecha { color: #d6e4ee; font-size: .82rem; margin: 0 0 6px; }
 .reto-situacion { color: #dfe8ef; }
 .reto-consigna { color: #fff; font-weight: 600; margin-top: 8px; }
 .reto-galeria { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); max-width: 416px; gap: 6px; margin: 14px 0 6px; }
@@ -24,8 +25,12 @@
 .reto-criterios summary { cursor: pointer; font-weight: 600; }
 .reto-criterios ul { padding-left: 22px; margin-top: 14px; line-height: 1.65; }
 .reto-criterios .reto-caso { margin-top: 20px; }
-.reto-rubrica { padding: 0; border: 0; margin: 4px 0 12px; }
+.reto-detalles { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 20px; margin-bottom: 8px; }
+.reto-detalles > details[open] { flex-basis: 100%; }
+.reto-rubrica { padding: 0; border: 0; margin: 0; }
 .reto-rubrica summary { min-height: 44px; align-content: center; padding: 10px 0; font-size: .85rem; line-height: 1.5; font-weight: 500; }
+.reto-otras-fotos summary { width: fit-content; padding: 10px 0; min-height: 44px; cursor: pointer; font-size: .85rem; }
+.reto-otras-fotos .reto-galeria { margin-top: 0; }
 .reto-rubrica ul { margin: 0 0 12px; font-size: .9rem; }
 .reto-panel { background: #fff; color: #202738; border-radius: 14px; padding: clamp(18px, 4vw, 32px); margin: 0 0 16px; }
 .reto-panel :is(h1,h2,h3,legend,label,dt) { color: #1f3855; }

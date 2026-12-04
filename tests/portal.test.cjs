@@ -810,6 +810,9 @@ test('Desafío interno valida ocho respuestas, identidad y los cinco límites de
   datos.set('sucursal', 'Sucursal A')
   for (let i = 0; i < 8; i++) datos.set('respuesta-' + i, 'Respuesta ' + i)
   assert.equal(leerPropuesta(datos).valor.nombre, 'Vendedora de prueba')
+  datos.set('nombre', 'María')
+  assert.match(leerPropuesta(datos).error, /nombre y apellido/)
+  datos.set('nombre', 'María del Carmen')
   datos.set('respuesta-3', ' ')
   assert.ok(leerPropuesta(datos).error)
   assert.deepEqual(CRITERIOS.map(c => c.maximo), [30, 25, 20, 15, 10])
@@ -831,9 +834,52 @@ test('Desafío interno comprueba el permiso correspondiente antes de consultar p
     '@/lib/supabase': { supabase: { from() { throw new Error('No debería consultar datos') } } },
     '@/lib/desafio-interno': { tieneAccesoDesafio: async rol => { roles.push(rol); return false } },
   })
+  assert.ok((await acciones.comprobarParticipacion('Vendedora de prueba')).error)
   assert.ok((await acciones.enviarPropuesta(new FormData())).error)
   assert.ok((await acciones.guardarEvaluacion(1, 0, new FormData())).error)
-  assert.deepEqual(roles, ['vendedores', 'jurado'])
+  assert.deepEqual(roles, ['vendedores', 'vendedores', 'jurado'])
+})
+
+test('El plazo incluye el último minuto del día en Mendoza y cierra exactamente a medianoche', () => {
+  const { plazoTerminado, ultimoMinutoParaParticipar } = cargar('lib/desafio-tecnico.ts')
+  const cierre = '2026-12-12T03:00:00Z'
+  const medianoche = Date.parse(cierre)
+  assert.equal(ultimoMinutoParaParticipar(cierre), '11 de diciembre a las 23:59 (hora argentina)')
+  assert.equal(plazoTerminado(cierre, medianoche - 1), false)
+  assert.equal(plazoTerminado(cierre, medianoche), true)
+  assert.equal(plazoTerminado(null, medianoche + 1), false)
+})
+
+test('Un reintento recupera su comprobante; otro envío con el mismo nombre o fuera de plazo queda rechazado', async () => {
+  let codigo = '23505'
+  let recibo = null
+  const envio = 'b69f842d-ba53-4f00-98c0-372cf4931501'
+  const query = {
+    insert: () => query, select: () => query,
+    eq(campo, valor) {
+      assert.equal(valor, { desafio: 'tecnico-01', envio }[campo])
+      return query
+    },
+    single: async () => ({ error: { code: codigo } }),
+    maybeSingle: async () => ({ data: recibo }),
+  }
+  const { enviarPropuesta } = cargar('app/actions/desafio.ts', {
+    'next/cache': {}, 'next/navigation': {}, 'next/headers': {},
+    '@/lib/desafio-interno': { tieneAccesoDesafio: async rol => rol === 'vendedores' },
+    '@/lib/supabase': { supabase: { from: () => query } },
+  })
+  const datos = new FormData()
+  datos.set('nombre', 'Vendedora de Prueba')
+  datos.set('sucursal', 'Sucursal A')
+  datos.set('envio', envio)
+  for (let i = 0; i < 8; i++) datos.set('respuesta-' + i, 'Respuesta ' + i)
+  assert.match((await enviarPropuesta(datos)).error, /Ya recibimos una propuesta/)
+  recibo = { id: 7 }
+  assert.deepEqual(await enviarPropuesta(datos), { numero: 7 })
+  codigo = 'P0D01'
+  assert.deepEqual(await enviarPropuesta(datos), { numero: 7 })
+  recibo = null
+  assert.match((await enviarPropuesta(datos)).error, /Terminó el plazo/)
 })
 
 test('Desafío interno distingue las invitaciones y limita las cookies a su ruta', async () => {
@@ -863,31 +909,45 @@ test('Desafío interno distingue las invitaciones y limita las cookies a su ruta
   assert.equal(await privado.tieneAccesoDesafio('jurado'), false)
 })
 
-test('Los cuatro pasos del vendedor validan los campos visibles y conservan las ocho respuestas en el formulario', () => {
+test('El vendedor comprueba su nombre antes de las preguntas y conserva las respuestas al avanzar y volver', async () => {
   const estados = []
   let cursor = 0
+  let verificacion
+  let registrado = true
   const { Propuesta } = cargar('app/equipo/desafio/Propuesta.tsx', {
-    react: { useRef: () => ({ current: null }), useEffect() {}, useTransition: () => [false, () => assert.fail('Envío anticipado')],
+    react: { useRef: () => ({ current: null }), useEffect() {}, useTransition: () => [false, fn => { verificacion = fn() }],
       useState(inicial) {
         const i = cursor++
         if (!Object.hasOwn(estados, i)) estados[i] = inicial
         return [estados[i], valor => { estados[i] = valor }]
       } },
-    '@/app/actions/desafio': {},
+    '@/app/actions/desafio': { comprobarParticipacion: async nombre => {
+      assert.equal(nombre, 'Ana Pérez')
+      return registrado ? { error: 'Nombre registrado' } : { ok: true }
+    } },
   })
   const preguntas = Array.from({ length: 8 }, (_, i) => 'Pregunta ' + (i + 1))
   const render = () => { cursor = 0; return Propuesta({ preguntas, envio: 'prueba' }) }
-  const avanzar = () => render().props.onSubmit({ preventDefault() {}, currentTarget: { querySelectorAll: () => [] } })
+  const avanzar = async () => {
+    render().props.onSubmit({ preventDefault() {}, currentTarget: {
+      querySelectorAll: () => [], elements: { namedItem: () => ({ value: 'Ana Pérez' }) },
+    } })
+    await verificacion
+  }
   const requeridos = () => nodosInscriptos(render()).filter(n => n.props.required).map(n => n.props.name)
   assert.deepEqual(requeridos(), ['nombre', 'sucursal'])
-  avanzar()
+  await avanzar()
+  assert.deepEqual(requeridos(), ['nombre', 'sucursal'])
+  assert.equal(textoInscriptos(nodosInscriptos(render()).find(n => n.props.role === 'alert')), 'Nombre registrado')
+  registrado = false
+  await avanzar()
   assert.deepEqual(requeridos(), ['respuesta-0', 'respuesta-1', 'respuesta-2'])
   nodosInscriptos(render()).find(n => n.type === 'button' && textoInscriptos(n) === 'Atrás').props.onClick()
   assert.deepEqual(requeridos(), ['nombre', 'sucursal'])
-  avanzar()
-  avanzar()
+  await avanzar()
+  await avanzar()
   assert.deepEqual(requeridos(), ['respuesta-3', 'respuesta-4'])
-  avanzar()
+  await avanzar()
   assert.deepEqual(requeridos(), ['respuesta-5', 'respuesta-6', 'respuesta-7'])
   const campos = nodosInscriptos(render())
   assert.equal(campos.filter(n => n.type === 'textarea').length, 8)
@@ -903,7 +963,7 @@ test('Las miniaturas del desafío respetan el acceso privado y las fotos anterio
   const { GET } = cargar('app/equipo/desafio/fotos/[numero]/route.ts', {
     '@/lib/desafio-interno': {
       BUCKET_DESAFIO: 'prueba', tieneAccesoDesafio: async () => acceso,
-      configuracionDesafio: async () => ({ ficha: { fotos: [foto] } }),
+      configuracionDesafio: async () => ({ ficha: { fotos: Array(5).fill(foto) } }),
     },
     '@/lib/supabase': { supabase: { storage: { from: () => ({ download: async ruta => {
       const archivo = ruta.split('/').pop()
@@ -911,7 +971,7 @@ test('Las miniaturas del desafío respetan el acceso privado y las fotos anterio
       return archivos.has(archivo) ? { data: new Blob([archivos.get(archivo)]) } : { error: 'Ausente' }
     } }) } } },
   })
-  const leer = (vista = '') => GET(new Request('https://portal.test/equipo/desafio/fotos/1' + vista), { params: Promise.resolve({ numero: '1' }) })
+  const leer = (vista = '', numero = '1') => GET(new Request('https://portal.test/equipo/desafio/fotos/' + numero + vista), { params: Promise.resolve({ numero }) })
   assert.equal((await leer('?vista=miniatura')).status, 403)
   assert.deepEqual(descargas, [])
   acceso = true
@@ -919,9 +979,11 @@ test('Las miniaturas del desafío respetan el acceso privado y las fotos anterio
   assert.match(mini.headers.get('Cache-Control'), /private, no-store/)
   assert.equal(await mini.text(), 'pequeña')
   assert.equal(await (await leer()).text(), 'completa')
+  assert.equal(await (await leer('?vista=miniatura', '5')).text(), 'pequeña')
+  for (const invalido of ['6', '0', '01', '1.5', 'texto']) assert.equal((await leer('', invalido)).status, 404)
   archivos.delete(foto.miniatura)
   assert.equal(await (await leer('?vista=miniatura')).text(), 'completa')
   delete foto.miniatura
   assert.equal(await (await leer('?vista=miniatura')).text(), 'completa')
-  assert.deepEqual(descargas, ['mini-foto.webp', 'foto.webp', 'mini-foto.webp', 'foto.webp', 'foto.webp'])
+  assert.deepEqual(descargas, ['mini-foto.webp', 'foto.webp', 'mini-foto.webp', 'mini-foto.webp', 'foto.webp', 'foto.webp'])
 })

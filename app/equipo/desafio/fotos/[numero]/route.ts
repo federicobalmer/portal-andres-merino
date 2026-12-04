@@ -6,7 +6,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ numero: 
   const headers = { 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex, nofollow', 'X-Content-Type-Options': 'nosniff' }
   if (!await tieneAccesoDesafio('vendedores') && !await tieneAccesoDesafio('jurado')) return new Response(null, { status: 403, headers })
   const { numero } = await params
-  if (!/^[1-3]$/.test(numero)) return new Response(null, { status: 404, headers })
+  if (!/^[1-9]\d*$/.test(numero)) return new Response(null, { status: 404, headers })
   const { ficha } = await configuracionDesafio()
   const foto = ficha.fotos[Number(numero) - 1]
   if (!foto) return new Response(null, { status: 404, headers })
