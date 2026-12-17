@@ -70,3 +70,16 @@ export function leerEvaluacion(datos: FormData) {
   if (observacion.length > 2000) return { error: 'La devolución admite hasta 2000 caracteres.' } as const
   return { valor: { puntos, observacion } } as const
 }
+
+// Ordena las propuestas evaluadas de mayor a menor puntaje. Los empates comparten puesto (1, 2, 2, 4).
+export function rankingPropuestas<T extends { id: number; total: number | null }>(propuestas: T[]) {
+  const evaluadas = propuestas.filter((p): p is T & { total: number } => p.total !== null)
+    .sort((a, b) => b.total - a.total || a.id - b.id)
+  let puesto = 0
+  const ranking = evaluadas.map((p, i) => {
+    if (i === 0 || p.total !== evaluadas[i - 1].total) puesto = i + 1
+    return { ...p, puesto }
+  })
+  const pendientes = propuestas.filter(p => p.total === null).sort((a, b) => a.id - b.id)
+  return { ranking, pendientes }
+}

@@ -30,6 +30,7 @@ export function Acceso({ rol }: { rol: RolDesafio }) {
 
   return <section className="reto-panel reto-acceso">
     <h1>Acceso {rol === 'jurado' ? 'del jurado' : 'de vendedores'}</h1>
+    {rol === 'jurado' && <p className="reto-ayuda">Abrí el enlace directo del jurado que te compartieron.</p>}
     <form onSubmit={ingresar}>
       <label htmlFor="clave-interna">Código de invitación</label>
       <input id="clave-interna" ref={campo} type="password" autoComplete="off" required maxLength={64} />

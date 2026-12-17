@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ID_DESAFIO, RUTA_DESAFIO } from '@/lib/desafio-tecnico'
+import { ID_DESAFIO, RUTA_DESAFIO, rankingPropuestas } from '@/lib/desafio-tecnico'
 import { configuracionConAcceso } from '@/lib/desafio-interno'
 import { supabase } from '@/lib/supabase'
 import { leerPaginas } from '@/lib/paginacion'
@@ -38,19 +38,31 @@ export default async function Jurado({ searchParams }: { searchParams: Promise<{
   }
 
   const propuestas = await leerPaginas((desde, hasta) => supabase.from('desafios_propuestas')
-    .select('id,total').eq('desafio', ID_DESAFIO).order('total', { ascending: false, nullsFirst: true }).order('id').range(desde, hasta))
+    .select('id,total').eq('desafio', ID_DESAFIO).order('id').range(desde, hasta))
+  const { ranking, pendientes } = rankingPropuestas(propuestas)
   return <>
     <Marca rol="jurado" />
     <p className="reto-antetitulo">{ficha.titulo} · Jurado</p>
     <h1 className="reto-titulo">Evaluación de propuestas</h1>
+    <p className="reto-subtitulo">{propuestas.length} propuestas · {ranking.length} evaluadas · {pendientes.length} por evaluar</p>
     <details className="reto-criterios"><summary>Consultar el caso y las fotografías</summary><Caso ficha={ficha} cierre={cierre_at} secundario /></details>
-    <section className="reto-panel">
-      <h2>Propuestas recibidas</h2>
-      {propuestas.length ? <ul className="reto-lista">{propuestas.map(p => <li key={p.id}>
+    {!propuestas.length && <section className="reto-panel"><p>Todavía no se recibieron propuestas.</p></section>}
+    {pendientes.length > 0 && <section className="reto-panel">
+      <h2>Por evaluar</h2>
+      <ul className="reto-lista">{pendientes.map(p => <li key={p.id}>
         <Link href={RUTA_JURADO + '?propuesta=' + p.id} prefetch={false}>Propuesta N.º {p.id}</Link>
-        <span>{p.total === null ? 'Por evaluar' : p.total + ' / 100'}</span>
-      </li>)}</ul> : <p>Todavía no se recibieron propuestas.</p>}
-    </section>
+        <span>Evaluar</span>
+      </li>)}</ul>
+    </section>}
+    {ranking.length > 0 && <section className="reto-panel">
+      <h2>Ranking</h2>
+      <p className="reto-ayuda">De mayor a menor puntaje. Podés abrir cualquier propuesta para corregir su evaluación.</p>
+      <ol className="reto-lista reto-ranking">{ranking.map(p => <li key={p.id} className={p.puesto <= 3 ? 'reto-podio' : undefined}>
+        <span className="reto-puesto">{p.puesto}.º</span>
+        <Link href={RUTA_JURADO + '?propuesta=' + p.id} prefetch={false}>Propuesta N.º {p.id}</Link>
+        <strong>{p.total} / 100</strong>
+      </li>)}</ol>
+    </section>}
     <p className="reto-nota">La solución elegida requiere validación técnica antes de ejecutarse.</p>
   </>
 }

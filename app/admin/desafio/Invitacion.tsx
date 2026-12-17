@@ -6,9 +6,8 @@ export function Invitacion({ rol, clave, equipo }: { rol: RolDesafio; clave: str
   const [copiado, setCopiado] = useState(false)
   const [manual, setManual] = useState('')
   async function copiar() {
-    const ruta = rol === 'jurado' ? RUTA_DESAFIO + '/jurado' : RUTA_DESAFIO
-    const enlace = new URL(ruta, window.location.origin)
-    // El jurado entra con el enlace directo; sólo vendedores usa código de invitación.
+    // El jurado entra con un enlace directo que ya lleva su clave; vendedores, con la invitación en el fragmento.
+    const enlace = new URL(rol === 'jurado' ? RUTA_DESAFIO + '/jurado/entrar/' + clave : RUTA_DESAFIO, window.location.origin)
     if (rol === 'vendedores') enlace.hash = clave
     try { await navigator.clipboard.writeText(enlace.href); setCopiado(true) }
     catch { setManual(enlace.href) }

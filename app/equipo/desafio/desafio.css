@@ -71,6 +71,9 @@
 .reto-lista a, .reto-enlace { color: #1f3855; text-underline-offset: 3px; font-weight: 600; }
 .reto-lista small, .reto-puntaje small { display: block; color: #515e6b; font-size: .85rem; font-weight: 400; }
 .reto-enlace { display: inline-block; margin-top: 14px; }
+.reto-ranking li > :nth-child(2) { flex: 1; }
+.reto-puesto { min-width: 2.4rem; font-weight: 700; color: #1f3855; }
+.reto-ranking .reto-podio { background: #f3f7fb; padding-left: 8px; padding-right: 8px; border-radius: 8px; }
 .reto-respuestas > div { padding-top: 18px; }
 .reto-respuestas dt { font-weight: 650; }
 .reto-respuestas dd, .reto-lista strong, .reto-lista small { overflow-wrap: anywhere; }

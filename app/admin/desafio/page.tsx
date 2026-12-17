@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { haySesionAdmin } from '@/lib/admin-session'
 import { configuracionDesafio } from '@/lib/desafio-interno'
-import { ID_DESAFIO, RUTA_DESAFIO, ultimoMinutoParaParticipar } from '@/lib/desafio-tecnico'
+import { ID_DESAFIO, RUTA_DESAFIO, rankingPropuestas, ultimoMinutoParaParticipar } from '@/lib/desafio-tecnico'
 import { supabase } from '@/lib/supabase'
 import { leerPaginas } from '@/lib/paginacion'
 import { Invitacion } from './Invitacion'
@@ -18,9 +18,9 @@ export default async function AdminDesafio() {
   const [config, propuestas] = await Promise.all([
     configuracionDesafio(),
     leerPaginas((desde, hasta) => supabase.from('desafios_propuestas').select('id,nombre,sucursal,total')
-      .eq('desafio', ID_DESAFIO).order('total', { ascending: false, nullsFirst: false }).order('id').range(desde, hasta)),
+      .eq('desafio', ID_DESAFIO).order('id').range(desde, hasta)),
   ])
-  const evaluadas = propuestas.filter(p => p.total !== null).length
+  const { ranking, pendientes } = rankingPropuestas(propuestas)
   return <main className="reto"><div className="reto-contenido">
     <header className="reto-marca">
       <Image src="/logo-andres-merino-blanco.svg" width={108} height={56} alt="Andrés Merino Pinturerías" />
@@ -41,11 +41,16 @@ export default async function AdminDesafio() {
     </section>
     <section className="reto-panel">
       <h2>Resultados</h2>
-      <p className="reto-ayuda">{propuestas.length} propuestas recibidas · {evaluadas} evaluadas</p>
-      {propuestas.length > 0 && <ol className="reto-lista">{propuestas.map(p => <li key={p.id}>
+      <p className="reto-ayuda">{propuestas.length} propuestas recibidas · {ranking.length} evaluadas · {pendientes.length} por evaluar</p>
+      {ranking.length > 0 && <><h3>Ranking</h3><ol className="reto-lista reto-ranking">{ranking.map(p => <li key={p.id} className={p.puesto <= 3 ? 'reto-podio' : undefined}>
+        <span className="reto-puesto">{p.puesto}.º</span>
         <div><strong>{p.nombre}</strong><small>{p.sucursal} · Propuesta N.º {p.id}</small></div>
-        <Link href={RUTA_DESAFIO + '/jurado?propuesta=' + p.id} prefetch={false}>{p.total === null ? 'Evaluar' : p.total + ' / 100'}</Link>
-      </li>)}</ol>}
+        <Link href={RUTA_DESAFIO + '/jurado?propuesta=' + p.id} prefetch={false}>{p.total} / 100</Link>
+      </li>)}</ol></>}
+      {pendientes.length > 0 && <><h3>Por evaluar</h3><ul className="reto-lista">{pendientes.map(p => <li key={p.id}>
+        <div><strong>{p.nombre}</strong><small>{p.sucursal} · Propuesta N.º {p.id}</small></div>
+        <Link href={RUTA_DESAFIO + '/jurado?propuesta=' + p.id} prefetch={false}>Evaluar</Link>
+      </li>)}</ul></>}
       <Link className="reto-enlace" href={RUTA_DESAFIO + '/jurado'} prefetch={false}>Abrir vista del jurado</Link>
     </section>
   </div></main>

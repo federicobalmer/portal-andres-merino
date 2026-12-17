@@ -899,7 +899,7 @@ test('Un reintento recupera su comprobante; otro envío con el mismo nombre o fu
   assert.match((await enviarPropuesta(datos)).error, /Terminó el plazo/)
 })
 
-test('Desafío interno abre el jurado con enlace directo y limita a vendedores con su invitación', async () => {
+test('Desafío interno distingue las invitaciones y limita las cookies a su ruta', async () => {
   const vendedor = '9cc4cd2f-ce5b-4979-91b7-46fa938f6c79'
   const jurado = 'ce243a57-1b5c-47f0-8504-41c453caca50'
   const config = { clave_vendedores: vendedor, clave_jurado: jurado }
@@ -913,17 +913,52 @@ test('Desafío interno abre el jurado con enlace directo y limita a vendedores c
   const acciones = cargar('app/actions/desafio.ts', {
     'next/cache': {}, 'next/navigation': {}, 'next/headers': cabeceras, '@/lib/supabase': {}, '@/lib/desafio-interno': privado,
   })
-  assert.equal(await privado.tieneAccesoDesafio('jurado'), true)
-  assert.equal(await privado.tieneAccesoDesafio('vendedores'), false)
+  assert.equal(await privado.tieneAccesoDesafio('jurado'), false)
   assert.ok((await acciones.ingresarDesafio('jurado', vendedor)).error)
   assert.ok((await acciones.ingresarDesafio('vendedores', vendedor)).ok)
   assert.equal(cookies.get('amp_desafio_vendedores').opts.httpOnly, true)
   assert.equal(cookies.get('amp_desafio_vendedores').opts.path, '/equipo/desafio')
   assert.equal(await privado.tieneAccesoDesafio('vendedores'), true)
+  assert.equal(await privado.tieneAccesoDesafio('jurado'), false)
+  assert.ok((await acciones.ingresarDesafio('jurado', jurado)).ok)
   assert.equal(await privado.tieneAccesoDesafio('jurado'), true)
-  config.clave_vendedores = '8ed12964-6aa4-4371-b1c5-7fbd36671fb3'
+  config.clave_jurado = '8ed12964-6aa4-4371-b1c5-7fbd36671fb3'
+  assert.equal(await privado.tieneAccesoDesafio('jurado'), false)
+})
+
+test('El ranking del desafío ordena de mayor a menor, comparte puesto en empates y separa lo pendiente', () => {
+  const { rankingPropuestas } = cargar('lib/desafio-tecnico.ts')
+  const { ranking, pendientes } = rankingPropuestas([
+    { id: 1, total: 70 }, { id: 2, total: null }, { id: 3, total: 99 }, { id: 4, total: 85 }, { id: 5, total: 85 }, { id: 6, total: 100 }, { id: 7, total: null },
+  ])
+  assert.deepEqual(ranking.map(p => [p.puesto, p.id, p.total]), [[1, 6, 100], [2, 3, 99], [3, 4, 85], [3, 5, 85], [5, 1, 70]])
+  assert.deepEqual(pendientes.map(p => p.id), [2, 7])
+})
+
+test('El enlace directo del jurado guarda el acceso sólo con la clave correcta y vuelve a la evaluación', async () => {
+  const jurado = 'ce243a57-1b5c-47f0-8504-41c453caca50'
+  const config = { clave_vendedores: '9cc4cd2f-ce5b-4979-91b7-46fa938f6c79', clave_jurado: jurado }
+  const query = { select: () => query, eq: () => query, single: async () => ({ data: config }) }
+  const cookies = new Map()
+  const cabeceras = { cookies: async () => ({ get: clave => cookies.get(clave), set: (k, value, opts) => cookies.set(k, { value, opts }) }) }
+  const privado = cargar('lib/desafio-interno.ts', {
+    react: { cache: fn => fn }, 'next/headers': cabeceras, './admin-session': { haySesionAdmin: async () => false },
+    './supabase': { supabase: { from: () => query } },
+  })
+  const destinos = []
+  const ruta = cargar('app/equipo/desafio/jurado/entrar/[clave]/route.ts', {
+    'next/headers': cabeceras, 'next/navigation': { redirect: url => { destinos.push(url) } }, '@/lib/desafio-interno': privado,
+  })
+  await ruta.GET(new Request('https://portal.test/x'), { params: Promise.resolve({ clave: config.clave_vendedores }) })
+  assert.equal(cookies.size, 0)
+  assert.equal(await privado.tieneAccesoDesafio('jurado'), false)
+  await ruta.GET(new Request('https://portal.test/x'), { params: Promise.resolve({ clave: jurado.toUpperCase() }) })
+  assert.equal(cookies.get('amp_desafio_jurado').value, jurado)
+  assert.equal(cookies.get('amp_desafio_jurado').opts.path, '/equipo/desafio')
+  assert.equal(cookies.get('amp_desafio_jurado').opts.httpOnly, true)
+  assert.equal(await privado.tieneAccesoDesafio('jurado'), true)
   assert.equal(await privado.tieneAccesoDesafio('vendedores'), false)
-  assert.equal(await privado.tieneAccesoDesafio('jurado'), true)
+  assert.deepEqual(destinos, ['/equipo/desafio/jurado', '/equipo/desafio/jurado'])
 })
 
 test('El vendedor comprueba su nombre antes de las preguntas y conserva las respuestas al avanzar y volver', async () => {
