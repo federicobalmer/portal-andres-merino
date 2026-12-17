@@ -899,7 +899,7 @@ test('Un reintento recupera su comprobante; otro envío con el mismo nombre o fu
   assert.match((await enviarPropuesta(datos)).error, /Terminó el plazo/)
 })
 
-test('Desafío interno distingue las invitaciones y limita las cookies a su ruta', async () => {
+test('Desafío interno abre el jurado con enlace directo y limita a vendedores con su invitación', async () => {
   const vendedor = '9cc4cd2f-ce5b-4979-91b7-46fa938f6c79'
   const jurado = 'ce243a57-1b5c-47f0-8504-41c453caca50'
   const config = { clave_vendedores: vendedor, clave_jurado: jurado }
@@ -913,17 +913,17 @@ test('Desafío interno distingue las invitaciones y limita las cookies a su ruta
   const acciones = cargar('app/actions/desafio.ts', {
     'next/cache': {}, 'next/navigation': {}, 'next/headers': cabeceras, '@/lib/supabase': {}, '@/lib/desafio-interno': privado,
   })
-  assert.equal(await privado.tieneAccesoDesafio('jurado'), false)
+  assert.equal(await privado.tieneAccesoDesafio('jurado'), true)
+  assert.equal(await privado.tieneAccesoDesafio('vendedores'), false)
   assert.ok((await acciones.ingresarDesafio('jurado', vendedor)).error)
   assert.ok((await acciones.ingresarDesafio('vendedores', vendedor)).ok)
   assert.equal(cookies.get('amp_desafio_vendedores').opts.httpOnly, true)
   assert.equal(cookies.get('amp_desafio_vendedores').opts.path, '/equipo/desafio')
   assert.equal(await privado.tieneAccesoDesafio('vendedores'), true)
-  assert.equal(await privado.tieneAccesoDesafio('jurado'), false)
-  assert.ok((await acciones.ingresarDesafio('jurado', jurado)).ok)
   assert.equal(await privado.tieneAccesoDesafio('jurado'), true)
-  config.clave_jurado = '8ed12964-6aa4-4371-b1c5-7fbd36671fb3'
-  assert.equal(await privado.tieneAccesoDesafio('jurado'), false)
+  config.clave_vendedores = '8ed12964-6aa4-4371-b1c5-7fbd36671fb3'
+  assert.equal(await privado.tieneAccesoDesafio('vendedores'), false)
+  assert.equal(await privado.tieneAccesoDesafio('jurado'), true)
 })
 
 test('El vendedor comprueba su nombre antes de las preguntas y conserva las respuestas al avanzar y volver', async () => {

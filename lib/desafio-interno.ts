@@ -2,7 +2,6 @@ import 'server-only'
 import { cache } from 'react'
 import { cookies } from 'next/headers'
 import { timingSafeEqual } from 'node:crypto'
-import { haySesionAdmin } from './admin-session'
 import { ID_DESAFIO, esUUID, type FichaDesafio, type RolDesafio } from './desafio-tecnico'
 import { supabase } from './supabase'
 
@@ -27,15 +26,16 @@ export async function claveValida(rol: RolDesafio, clave: string) {
 }
 
 export async function configuracionConAcceso(...roles: RolDesafio[]) {
+  // El jurado entra con el enlace directo, sin código de invitación.
+  if (roles.includes('jurado')) return configuracionDesafio()
   const sesion = await cookies()
   const invitaciones = roles.flatMap(rol => {
     const clave = sesion.get(cookieDesafio(rol))?.value
     return esUUID(clave) ? [{ rol, clave }] : []
   })
-  const admin = roles.includes('jurado') && await haySesionAdmin()
-  if (!admin && !invitaciones.length) return null
+  if (!invitaciones.length) return null
   const config = await configuracionDesafio()
-  return admin || invitaciones.some(({ rol, clave }) => coincideClave(config, rol, clave)) ? config : null
+  return invitaciones.some(({ rol, clave }) => coincideClave(config, rol, clave)) ? config : null
 }
 
 export async function tieneAccesoDesafio(rol: RolDesafio) {
